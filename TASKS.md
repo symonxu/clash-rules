@@ -9,9 +9,9 @@
 
 ## 🤝 双端 AI 交接上下文 (Antigravity ⇄ Cursor)
 
-- **最近更新端**：`OpenBot` (2026-11-14)
+- **最近更新端**：`OpenBot` (2026-11-29)
 - **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
-- **当前运行状态**：两份 Clash 配置（`XM-Clash-HY.yaml` / `XM-Clash-JSY.yaml`）的 rules 逐字节一致，各含 282 条规则（含 macOS Tailscale 双 `PROCESS-NAME` 直连规则）。小火箭配置有 280 条规则，TUN 下使用内置 Tailscale 模块路由 Tailnet 流量。花云 hosts 当前是 `e3585sh2-3ad5.aws-agent.org` → `180.188.20.131`、`fd025gz0-c617.aws-agent.org` → `119.147.195.213`、`0bc52bj8-10e0.aws-agent.org` → `58.247.187.127`。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。花云该组是 select，5 条日本线路；极速云该组是 url-test。
+- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`shadowrocket-away.conf`、`shadowrocket-home.conf`）的入口 `hosts` / `[Host]` 当前统一指向 `180.188.20.131`（`e3585sh2-3ad5`、`fd025gz0-c617`、`0bc52bj8-10e0`）；小火箭配置为 `shadowrocket-away.conf`（309 条规则，含内置 Tailscale）与 `shadowrocket-home.conf`（308 条规则，无 Tailscale），均使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## ✅ 最近已完成 (Recently Completed)
+
+- [x] **2026-11-29**：花云入口 IP 故障切换修复（`shadowrocket-away.conf`、`shadowrocket-home.conf`、`XM-Clash-HY.yaml`、`scripts/validate_clash.rb`、`scripts/validate_shadowrocket.rb`、`AGENTS.md`）。小火箭日志显示 35 次节点测速与代理请求因 `[Host]` 写死 `58.247.187.127` 全部 3–5 秒超时；独立内核交叉拨号实测 `58.247.187.127` 与 `119.147.195.213` 对日/台/欧三组全超时（504），`116.242.224.8` 仅欧线可用，而 `180.188.20.131` 已恢复且日/台/欧三组全部正常（200）。本次将仓库配置 `[Host]`/`hosts`、`skip-proxy`、`tun-excluded-routes` 及校验断言从 `58.247.187.127` 统一切回 `180.188.20.131`（同时 Mac Clash Verge `Script.js` 也同步加入 `hosts` 映射恢复 `fd025gz0` 港台新节点）；改动前已备份 7 个文件至 `../backups/entry-180-20261129-195748/`。回滚：用备份恢复这 7 个文件即可。
 
 - [x] **2026-11-28**：小火箭两份配置（`shadowrocket-away.conf` / `shadowrocket-home.conf`）补充国内高频 App 显式 `DIRECT` 规则（共 21 条，排在 `GEOIP,CN,DIRECT` 之前）：小红书（`xiaohongshu.com`、`xhscdn.com`、`xhslink.com`）、抖音/字节系（`douyin.com`、`douyinpic.com`、`douyinvod.com`、`douyinstatic.com`、`snssdk.com`、`amemv.com`、`bytedance.com`、`byteimg.com`、`pstatp.com`、`zijieapi.com`、`ecombdapi.com`、`bdurl.net`、`ibytedtos.com`）、美团/点评（`meituan.com`、`meituan.net`、`dianping.com`、`sankuai.com`）及腾讯 HTTPDNS（`httpdns.qcloud.com`）。实测日志中小红书（`ads-i10.xhscdn.com`、`sns-video-v14/v27/v28.xhscdn.com`）与美团（`*.d.meituan.net`、`dnspod.meituan.httpdns.qcloud.com`）因拿到境外 CDN IP 或 `GeoLite2` 误标 IP 漏过 `GEOIP,CN` 落入 `FINAL` 走日本代理，补齐域名规则后可避免误走代理。同步更新 `scripts/validate_shadowrocket.rb`（规则数改为 away 309 / home 308 并校验这 21 条须在 `GEOIP,CN,DIRECT` 之前）、`README.md`；改动前已备份 6 个文件至 `../backups/shadowrocket-20261128-084800/`。回滚：用备份恢复这 6 个文件即可。
 
