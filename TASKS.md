@@ -9,9 +9,9 @@
 
 ## 🤝 双端 AI 交接上下文 (Antigravity ⇄ Cursor)
 
-- **最近更新端**：`OpenBot` (2026-11-29)
+- **最近更新端**：`OpenBot` (2026-11-30)
 - **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
-- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`shadowrocket-away.conf`、`shadowrocket-home.conf`）的入口 `hosts` / `[Host]` 当前统一指向 `180.188.20.131`（`e3585sh2-3ad5`、`fd025gz0-c617`、`0bc52bj8-10e0`）；小火箭配置为 `shadowrocket-away.conf`（309 条规则，含内置 Tailscale）与 `shadowrocket-home.conf`（308 条规则，无 Tailscale），均使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
+- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）的入口 `hosts` / `[Host]` 当前统一指向 `180.188.20.131`（`e3585sh2-3ad5`、`fd025gz0-c617`、`0bc52bj8-10e0`）；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## ✅ 最近已完成 (Recently Completed)
+
+- [x] **2026-11-30**：小火箭合并为单一配置（`XM-Shadowrocket-HY.conf`，删除 `shadowrocket-away.conf` 与 `shadowrocket-home.conf`；同步 `scripts/validate_shadowrocket.rb`、`README.md`、`AGENTS.md`）。背景：iPhone 在 `warm`（只有 2.4GHz 802.11b/g/n、20MHz）下节点测速几乎全超时、切蜂窝正常，而 iPad 同 Wi‑Fi 同配置很快，且 iPad 从未装 Tailscale；对照测试显示关掉小火箭后 Safari 速度正常、本机在 `warm` 上到 `180.188.20.131` 五个节点端口 28–37ms 且 TLS 1.3 握手成功，因此入口与家庭宽带无问题，差异只在 iPhone 的 VPN 层。旧 home 版为省电把 `100.64.0.0/10` 改成 `DIRECT` 并删掉两条 `TAILSCALE` 规则，内置 Tailscale 模块无路由可走、在无 IPv6 的 Wi‑Fi 下反复 `No route to host`。合并后统一采用 away 的 Tailscale 路由（309 条规则、7 个策略组），validator 改为校验单一文件。改动前备份 6 个文件至 `../backups/merge-shadowrocket-20261130-103831/`。回滚：从备份恢复这两份 `.conf` 与 validator、README、AGENTS、TASKS 即可。
 
 - [x] **2026-11-29**：花云入口 IP 故障切换修复（`shadowrocket-away.conf`、`shadowrocket-home.conf`、`XM-Clash-HY.yaml`、`scripts/validate_clash.rb`、`scripts/validate_shadowrocket.rb`、`AGENTS.md`）。小火箭日志显示 35 次节点测速与代理请求因 `[Host]` 写死 `58.247.187.127` 全部 3–5 秒超时；独立内核交叉拨号实测 `58.247.187.127` 与 `119.147.195.213` 对日/台/欧三组全超时（504），`116.242.224.8` 仅欧线可用，而 `180.188.20.131` 已恢复且日/台/欧三组全部正常（200）。本次将仓库配置 `[Host]`/`hosts`、`skip-proxy`、`tun-excluded-routes` 及校验断言从 `58.247.187.127` 统一切回 `180.188.20.131`（同时 Mac Clash Verge `Script.js` 也同步加入 `hosts` 映射恢复 `fd025gz0` 港台新节点）；改动前已备份 7 个文件至 `../backups/entry-180-20261129-195748/`。回滚：用备份恢复这 7 个文件即可。
 

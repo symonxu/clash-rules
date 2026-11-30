@@ -2,42 +2,47 @@
 Encoding.default_external = Encoding::UTF_8
 Encoding.default_internal = Encoding::UTF_8
 root = File.expand_path('..', __dir__)
-away_path = File.join(root, 'shadowrocket-away.conf')
-abort 'shadowrocket-away.conf missing' unless File.exist?(away_path)
 
-content = File.read(away_path)
-abort 'shadowrocket-away.conf: [General] section missing' unless content.include?('[General]')
-abort 'shadowrocket-away.conf: [Host] section missing' unless content.include?('[Host]')
-abort 'shadowrocket-away.conf: [Proxy Group] section missing' unless content.include?('[Proxy Group]')
-abort 'shadowrocket-away.conf: [Rule] section missing' unless content.include?('[Rule]')
+# 2026-11-30：小火箭改为单一配置文件（回家 Wi-Fi 与外出蜂窝共用），不再有 home/away 两份。
+# 这次合并是为了让内置 Tailscale 模块在两种场景下都有 TAILSCALE 路由——当初 home 版为省电删掉了
+# 100.64.0.0/10 的 TAILSCALE 规则，导致模块在 Wi-Fi 下空转重试（日志里的 No route to host）。
+CFG = 'XM-Shadowrocket-HY.conf'.freeze
+cfg_path = File.join(root, CFG)
+abort "#{CFG} missing" unless File.exist?(cfg_path)
+
+content = File.read(cfg_path)
+abort "#{CFG}: [General] section missing" unless content.include?('[General]')
+abort "#{CFG}: [Host] section missing" unless content.include?('[Host]')
+abort "#{CFG}: [Proxy Group] section missing" unless content.include?('[Proxy Group]')
+abort "#{CFG}: [Rule] section missing" unless content.include?('[Rule]')
 expected_real_ip = 'always-real-ip = *.openbot.run, *.openbot.site, *.aws-agent.org, *.mzstatic.com, *.itunes.apple.com, captive.apple.com, *.cdn-apple.com, swcdn.apple.com, swdist.apple.com, swscan.apple.com, ocsp2.apple.com, *.aaplimg.com, *.akadns.net, *.akamaiedge.net, *.ks-cdn.com, *.ksyuncdn.com, *.alikunlun.com'
-abort 'shadowrocket-away.conf: always-real-ip must cover OpenBot, node, Apple, and CN CDN domains (without time.apple.com)' unless content.include?(expected_real_ip)
-abort 'shadowrocket-away.conf: [Host] must be used for proxy connections (use-local-host-item-for-proxy = true)' unless content.match?(/^use-local-host-item-for-proxy = true$/)
+abort "#{CFG}: always-real-ip must cover OpenBot, node, Apple, and CN CDN domains (without time.apple.com)" unless content.include?(expected_real_ip)
+abort "#{CFG}: [Host] must be used for proxy connections (use-local-host-item-for-proxy = true)" unless content.match?(/^use-local-host-item-for-proxy = true$/)
 general = content.split('[General]', 2).last.split('[Host]', 2).first
 skip_proxy = general.lines.find { |line| line.start_with?('skip-proxy =') }.to_s
 tun_excluded_routes = general.lines.find { |line| line.start_with?('tun-excluded-routes =') }.to_s
-abort 'shadowrocket-away.conf: tailnet routes must not bypass the built-in Tailscale module' if skip_proxy.include?('100.64.0.0/10') || skip_proxy.include?('*.ts.net') || tun_excluded_routes.include?('100.64.0.0/10')
-away_active_lines = content.lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
-abort 'shadowrocket-away.conf: dead Guangzhou IP 119.147.195.213 and 58.247.187.127 must be removed' if away_active_lines.any? { |l| l.include?('119.147.195.213') || l.include?('58.247.187.127') }
+abort "#{CFG}: tailnet routes must not bypass the built-in Tailscale module" if skip_proxy.include?('100.64.0.0/10') || skip_proxy.include?('*.ts.net') || tun_excluded_routes.include?('100.64.0.0/10')
+active_lines = content.lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
+abort "#{CFG}: dead Guangzhou IP 119.147.195.213 and 58.247.187.127 must be removed" if active_lines.any? { |l| l.include?('119.147.195.213') || l.include?('58.247.187.127') }
 %w[180.188.20.131 223.5.5.5 223.6.6.6 1.12.12.12 119.29.29.29].each do |ip|
-  abort "shadowrocket-away.conf: #{ip} must bypass the tunnel" unless skip_proxy.include?(ip) && tun_excluded_routes.include?(ip)
+  abort "#{CFG}: #{ip} must bypass the tunnel" unless skip_proxy.include?(ip) && tun_excluded_routes.include?(ip)
 end
 # 2026-11-23：阿里双路纯 IP DoH（223.5.5.5 + 223.6.6.6），省去 DoH 域名引导并避免 1.12.12.12 高延迟与单点超时，同时防明文劫持与 App Store 坏 IP。
-abort 'shadowrocket-away.conf: dns-server must use dual pure-IP DoH (223.5.5.5 + 223.6.6.6)' unless content.include?('dns-server = https://223.5.5.5/dns-query, https://223.6.6.6/dns-query')
+abort "#{CFG}: dns-server must use dual pure-IP DoH (223.5.5.5 + 223.6.6.6)" unless content.include?('dns-server = https://223.5.5.5/dns-query, https://223.6.6.6/dns-query')
 # 2026-11-27：全局封 QUIC（all），直连与代理都不再重试 UDP/443——抖音/微信直连在弱网下卡在 QUIC 重试后回退 TCP，DoH 也被 alt-svc 升级到 h3，全部回落 TCP。
-abort 'shadowrocket-away.conf: QUIC block must be all (global UDP/443 block)' unless content.match?(/^block-quic = all$/)
+abort "#{CFG}: QUIC block must be all (global UDP/443 block)" unless content.match?(/^block-quic = all$/)
 
 hy_path = File.join(root, 'XM-Clash-HY.yaml')
 abort 'XM-Clash-HY.yaml missing' unless File.exist?(hy_path)
 hy_hosts = File.read(hy_path).scan(/^\s+([0-9a-z.-]+\.aws-agent\.org):\s+(\d+\.\d+\.\d+\.\d+)\s*$/)
 abort "XM-Clash-HY.yaml: expected the three current Flower hosts, found #{hy_hosts.size}" unless hy_hosts.size == 3
 hy_hosts.each do |name, ip|
-  abort "shadowrocket-away.conf: host #{name} must match HY (#{ip})" unless content.include?("#{name} = #{ip}")
+  abort "#{CFG}: host #{name} must match HY (#{ip})" unless content.include?("#{name} = #{ip}")
 end
 
 expected_groups = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新'].freeze
 groups = content.scan(/^([A-Za-z0-9\u4e00-\u9fa5-]+)\s*=\s*(select|url-test|fallback)/).map(&:first)
-abort "shadowrocket-away.conf: groups must match expected 7 groups (found #{groups.inspect})" unless groups == expected_groups
+abort "#{CFG}: groups must match expected 7 groups (found #{groups.inspect})" unless groups == expected_groups
 
 lines = content.lines.map(&:strip)
 # 2026-11-19：AI工具与日常上网统一为同样的 7 个手动节点（2 日本 + 2 台湾 + 2 美国 + 1 韩国）。
@@ -60,7 +65,7 @@ web3_line = lines.find { |l| l.start_with?('XM-Web3 =') }
 abort 'XM-Web3 regex must exclude HK/TW/SG/US' unless web3_line&.include?('香港') && web3_line&.include?('台湾') && web3_line&.include?('新加坡') && web3_line&.include?('美国')
 
 rule_lines = content.split('[Rule]')[1].lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
-abort "shadowrocket-away.conf: rule count must be 309 (found #{rule_lines.size})" unless rule_lines.size == 309
+abort "#{CFG}: rule count must be 309 (found #{rule_lines.size})" unless rule_lines.size == 309
 apple_tv_api_rules = [
   'DOMAIN-SUFFIX,tv.apple.com,XM-Apple',
   'DOMAIN-SUFFIX,pancake.apple.com,XM-Apple',
@@ -90,22 +95,20 @@ app_store_apps_proxy_rules = [
   'DOMAIN,amp-api.apps.apple.com,XM-日常上网',
   'DOMAIN,amp-api-search-edge.apps.apple.com,XM-日常上网'
 ].freeze
-validate_apple_routes = lambda do |file, rules|
-  apple_tv_rules.each do |rule|
-    abort "#{file}: Apple TV route missing #{rule}" unless rules.include?(rule)
-    abort "#{file}: Apple TV route must precede App Store iTunes direct" unless rules.index(rule) < rules.index('DOMAIN-SUFFIX,itunes.apple.com,DIRECT').to_i
-  end
-  abort "#{file}: App Store downloads must stay DIRECT" unless app_store_direct_rules.all? { |rule| rules.include?(rule) }
-  app_store_itunes_proxy_rules.each do |rule|
-    abort "#{file}: #{rule} must precede itunes.apple.com" unless rules.include?(rule) && rules.index(rule) < rules.index('DOMAIN-SUFFIX,itunes.apple.com,DIRECT').to_i
-  end
-  app_store_apps_proxy_rules.each do |rule|
-    abort "#{file}: #{rule} must precede apps.apple.com" unless rules.include?(rule) && rules.index(rule) < rules.index('DOMAIN-SUFFIX,apps.apple.com,DIRECT').to_i
-  end
-  abort "#{file}: mzstatic.com icons/assets must use XM-日常上网" unless rules.include?('DOMAIN-SUFFIX,mzstatic.com,XM-日常上网')
-  abort "#{file}: only Apple TV catalog/auth domains may use XM-Apple" unless rules.select { |rule| rule.end_with?(',XM-Apple') }.sort == apple_tv_api_rules.sort
+apple_tv_rules.each do |rule|
+  abort "#{CFG}: Apple TV route missing #{rule}" unless rule_lines.include?(rule)
+  abort "#{CFG}: Apple TV route must precede App Store iTunes direct" unless rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,DIRECT').to_i
 end
-validate_apple_routes.call('shadowrocket-away.conf', rule_lines)
+abort "#{CFG}: App Store downloads must stay DIRECT" unless app_store_direct_rules.all? { |rule| rule_lines.include?(rule) }
+app_store_itunes_proxy_rules.each do |rule|
+  abort "#{CFG}: #{rule} must precede itunes.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,DIRECT').to_i
+end
+app_store_apps_proxy_rules.each do |rule|
+  abort "#{CFG}: #{rule} must precede apps.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,apps.apple.com,DIRECT').to_i
+end
+abort "#{CFG}: mzstatic.com icons/assets must use XM-日常上网" unless rule_lines.include?('DOMAIN-SUFFIX,mzstatic.com,XM-日常上网')
+abort "#{CFG}: only Apple TV catalog/auth domains may use XM-Apple" unless rule_lines.select { |rule| rule.end_with?(',XM-Apple') }.sort == apple_tv_api_rules.sort
+
 tailscale_rules = [
   'DOMAIN-SUFFIX,tailscale.com,DIRECT',
   'DOMAIN-SUFFIX,tailscale.io,DIRECT',
@@ -113,22 +116,14 @@ tailscale_rules = [
   'DOMAIN-SUFFIX,ts.net,TAILSCALE'
 ].freeze
 tailscale_rules.each do |rule|
-  abort "shadowrocket-away.conf: missing built-in Tailscale rule #{rule}" unless rule_lines.include?(rule)
+  abort "#{CFG}: missing built-in Tailscale rule #{rule}" unless rule_lines.include?(rule)
 end
-abort 'shadowrocket-away.conf: global QUIC REJECT rule must be removed (use [General] block-quic = all)' if rule_lines.any? { |l| l.include?('DST-PORT,443)),REJECT') }
+abort "#{CFG}: global QUIC REJECT rule must be removed (use [General] block-quic = all)" if rule_lines.any? { |l| l.include?('DST-PORT,443)),REJECT') }
 first_service_rule_index = rule_lines.index('DOMAIN-SUFFIX,infura.io,XM-Web3')
-abort 'shadowrocket-away.conf: Tailscale rules must precede service-domain rules' unless tailscale_rules.all? { |rule| rule_lines.index(rule) < first_service_rule_index }
-abort 'shadowrocket-away.conf: must end with FINAL,XM-日常上网' unless rule_lines.last == 'FINAL,XM-日常上网'
-abort 'shadowrocket-away.conf: must have GEOIP,CN,DIRECT before FINAL' unless rule_lines[-2] == 'GEOIP,CN,DIRECT'
+abort "#{CFG}: Tailscale rules must precede service-domain rules" unless tailscale_rules.all? { |rule| rule_lines.index(rule) < first_service_rule_index }
+abort "#{CFG}: must end with FINAL,XM-日常上网" unless rule_lines.last == 'FINAL,XM-日常上网'
+abort "#{CFG}: must have GEOIP,CN,DIRECT before FINAL" unless rule_lines[-2] == 'GEOIP,CN,DIRECT'
 
-home_path = File.join(root, 'shadowrocket-home.conf')
-abort 'shadowrocket-home.conf missing' unless File.exist?(home_path)
-home_content = File.read(home_path)
-home_active_lines = home_content.lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
-abort 'shadowrocket-home.conf must not reference TAILSCALE policy or [Tailscale] section' if home_active_lines.any? { |l| l.match?(/,TAILSCALE(?:\b|$)/) || l.match?(/^\[Tailscale\]/i) }
-home_rules = home_content.split('[Rule]')[1].lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
-abort "shadowrocket-home.conf: rule count must be 308 (found #{home_rules.size})" unless home_rules.size == 308
-validate_apple_routes.call('shadowrocket-home.conf', home_rules)
 domestic_direct_rules = [
   'DOMAIN-SUFFIX,xiaohongshu.com,DIRECT',
   'DOMAIN-SUFFIX,xhscdn.com,DIRECT',
@@ -152,27 +147,10 @@ domestic_direct_rules = [
   'DOMAIN-SUFFIX,sankuai.com,DIRECT',
   'DOMAIN-SUFFIX,httpdns.qcloud.com,DIRECT'
 ].freeze
-{ 'shadowrocket-away.conf' => rule_lines, 'shadowrocket-home.conf' => home_rules }.each do |file, rules|
-  geoip_idx = rules.index('GEOIP,CN,DIRECT')
-  domestic_direct_rules.each do |rule|
-    abort "#{file}: missing domestic direct rule #{rule}" unless rules.include?(rule)
-    abort "#{file}: #{rule} must precede GEOIP,CN,DIRECT" unless rules.index(rule) < geoip_idx
-  end
+geoip_idx = rule_lines.index('GEOIP,CN,DIRECT')
+domestic_direct_rules.each do |rule|
+  abort "#{CFG}: missing domestic direct rule #{rule}" unless rule_lines.include?(rule)
+  abort "#{CFG}: #{rule} must precede GEOIP,CN,DIRECT" unless rule_lines.index(rule) < geoip_idx
 end
-abort 'shadowrocket-home.conf: must route 100.64.0.0/10 to DIRECT' unless home_rules.include?('IP-CIDR,100.64.0.0/10,DIRECT,no-resolve')
-abort 'shadowrocket-home.conf: must preserve FINAL,XM-日常上网' unless home_rules.last == 'FINAL,XM-日常上网'
 
-# home 配置同样必须使用双路纯 IP DoH、补齐 always-real-ip 与旁路 IP，且不得残留全局 QUIC REJECT 规则。
-home_general = home_content.split('[General]', 2).last.split('[Host]', 2).first
-home_skip_proxy = home_general.lines.find { |line| line.start_with?('skip-proxy =') }.to_s
-home_tun_excluded = home_general.lines.find { |line| line.start_with?('tun-excluded-routes =') }.to_s
-abort 'shadowrocket-home.conf: dead Guangzhou IP 119.147.195.213 and 58.247.187.127 must be removed' if home_active_lines.any? { |l| l.include?('119.147.195.213') || l.include?('58.247.187.127') }
-%w[180.188.20.131 223.5.5.5 223.6.6.6 1.12.12.12 119.29.29.29].each do |ip|
-  abort "shadowrocket-home.conf: #{ip} must bypass the tunnel" unless home_skip_proxy.include?(ip) && home_tun_excluded.include?(ip)
-end
-abort 'shadowrocket-home.conf: always-real-ip must cover OpenBot, node, Apple, and CN CDN domains (without time.apple.com)' unless home_content.include?(expected_real_ip)
-abort 'shadowrocket-home.conf: dns-server must use dual pure-IP DoH (223.5.5.5 + 223.6.6.6)' unless home_content.include?('dns-server = https://223.5.5.5/dns-query, https://223.6.6.6/dns-query')
-abort 'shadowrocket-home.conf: QUIC block must be all (global UDP/443 block)' unless home_content.match?(/^block-quic = all$/)
-abort 'shadowrocket-home.conf: global QUIC REJECT rule must be removed' if home_rules.any? { |l| l.include?('DST-PORT,443)),REJECT') }
-
-puts 'Validated shadowrocket-away.conf (7 proxy groups, 309 rules, encrypted DNS, global QUIC block, built-in Tailscale routing) and shadowrocket-home.conf (308 rules).'
+puts "Validated #{CFG} (single config for home/cellular: 7 proxy groups, 309 rules, encrypted DNS, global QUIC block, built-in Tailscale routing)."
