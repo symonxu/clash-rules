@@ -11,7 +11,7 @@
 
 - **最近更新端**：`OpenBot` (2026-11-30)
 - **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
-- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）的入口 `hosts` / `[Host]` 当前统一指向 `58.247.187.159`（`e3585sh2-3ad5`、`fd025gz0-c617`、`0bc52bj8-10e0`）；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
+- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）不再写死入口，`hosts` 已删除、`[Host]` 为空，入口 IP 由订阅自带调度（`*.aws-agent.org -> *.apt-agent.org` 再解析）决定；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
 
 ---
 
@@ -23,6 +23,7 @@
 
 ## ✅ 最近已完成 (Recently Completed)
 
+- [x] **2026-12-02**：按用户要求放弃写死入口，改回订阅自带入口调度（`XM-Clash-HY.yaml` 删除 `hosts` 并把 `use-hosts` 置 false；`XM-Shadowrocket-HY.conf` 清空 `[Host]`、`skip-proxy`/`tun-excluded-routes` 去掉钉住的入口 IP；Mac `Script.js` 不再覆盖 `config.hosts`；两个 validator 改为断言两份配置都不得钉入口）。实测（绑定 en0 绕过 TUN 的直连拨号）：订阅链 `bad18bj2/9a558sh8/b36d5gz0.apt-agent.org` 解析到 `116.242.224.8`（欧洲，仍拒连）、`180.188.20.139`（日美，61–72ms，通）、`119.147.195.215`（港台新，78ms，通）；`aws-agent.org` 直接经 DoH 解析出的 `82.110.128.*` 当前也可用（69–91ms），比写死 `58.247.187.159`（57ms）慢 10–30ms。改动前备份 7 个文件至 `../backups/entry-schedule-20261202-143031/`。回滚：用备份恢复这 7 个文件即可。
 - [x] **2026-12-01**：花云入口再次故障，`[Host]`/`hosts` 从 `180.188.20.131` 切到 `58.247.187.159`（`XM-Shadowrocket-HY.conf`、`XM-Clash-HY.yaml`、`scripts/validate_clash.rb`、`scripts/validate_shadowrocket.rb`、`AGENTS.md`，Mac `Script.js` 同步）。实测：`180.188.20.131` 对订阅 88 个节点端口全部 `ECONNREFUSED`；阿里 DoH 当时给 `fd025gz0-c617`、`e3585sh2-3ad5` 解析到 `82.110.128.57/58/67/68`，从家宽全部超时；`0bc52bj8-10e0` 解析到 `58.247.187.158/159`，两组均 88 个端口全通，`58.247.187.159` 51–73ms（中位 61ms），故选它。改动前备份 7 个文件至 `../backups/entry-159-20261201-133223/`。回滚：用备份恢复这 7 个文件即可。
 - [x] **2026-11-30**：小火箭合并为单一配置（`XM-Shadowrocket-HY.conf`，删除 `shadowrocket-away.conf` 与 `shadowrocket-home.conf`；同步 `scripts/validate_shadowrocket.rb`、`README.md`、`AGENTS.md`）。背景：iPhone 在 `warm`（只有 2.4GHz 802.11b/g/n、20MHz）下节点测速几乎全超时、切蜂窝正常，而 iPad 同 Wi‑Fi 同配置很快，且 iPad 从未装 Tailscale；对照测试显示关掉小火箭后 Safari 速度正常、本机在 `warm` 上到 `180.188.20.131` 五个节点端口 28–37ms 且 TLS 1.3 握手成功，因此入口与家庭宽带无问题，差异只在 iPhone 的 VPN 层。旧 home 版为省电把 `100.64.0.0/10` 改成 `DIRECT` 并删掉两条 `TAILSCALE` 规则，内置 Tailscale 模块无路由可走、在无 IPv6 的 Wi‑Fi 下反复 `No route to host`。合并后统一采用 away 的 Tailscale 路由（309 条规则、7 个策略组），validator 改为校验单一文件。改动前备份 6 个文件至 `../backups/merge-shadowrocket-20261130-103831/`。回滚：从备份恢复这两份 `.conf` 与 validator、README、AGENTS、TASKS 即可。
 
