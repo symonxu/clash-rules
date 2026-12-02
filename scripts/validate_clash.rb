@@ -74,7 +74,7 @@ PROFILES = {
 def check_file(root, file)
   prof = PROFILES.fetch(file)
   clash = YAML.safe_load(File.read(File.join(root, file)))
-  expected_keys = %w[mode log-level ipv6 unified-delay tcp-concurrent keep-alive-idle keep-alive-interval disable-keep-alive geox-url profile dns tun hosts proxy-groups rules]
+  expected_keys = %w[mode log-level ipv6 unified-delay tcp-concurrent keep-alive-idle keep-alive-interval disable-keep-alive geox-url profile dns tun proxy-groups rules]
   abort "#{file}: TCP keepalive must be idle 30s, interval 15s, and enabled" unless clash['keep-alive-idle'] == 30 && clash['keep-alive-interval'] == 15 && clash['disable-keep-alive'] == false
   abort "#{file}: unexpected top-level fields" unless clash.keys.sort == expected_keys.sort
   abort "#{file}: must not contain nodes or proxy/rule providers" if %w[proxies proxy-providers rule-providers].any? { |k| clash.key?(k) }
@@ -83,16 +83,10 @@ def check_file(root, file)
   dns = clash.fetch('dns')
   abort "#{file}: DNS must be fake-ip" unless dns['enhanced-mode'] == 'fake-ip'
   hy_ns = %w[tls://223.5.5.5 https://dns.alidns.com/dns-query]
-  abort "#{file}: DNS must use the Wi-Fi-reachable encrypted nameservers, with plaintext 223/119 only as default-nameserver" unless dns['enable'] == true && dns['ipv6'] == false && dns['use-hosts'] == true && dns['nameserver'] == hy_ns && dns['default-nameserver'] == %w[223.5.5.5 119.29.29.29]
+  abort "#{file}: DNS must use the Wi-Fi-reachable encrypted nameservers, with plaintext 223/119 only as default-nameserver" unless dns['enable'] == true && dns['ipv6'] == false && dns['use-hosts'] == false && dns['nameserver'] == hy_ns && dns['default-nameserver'] == %w[223.5.5.5 119.29.29.29]
   abort "#{file}: proxy-server-nameserver must be UDP 223.5.5.5 / 119.29.29.29" unless dns['proxy-server-nameserver'] == %w[223.5.5.5 119.29.29.29]
   abort "#{file}: fake-ip-filter missing +.apt-agent.org" unless dns.fetch('fake-ip-filter').include?('+.apt-agent.org')
-  expected_hosts = {
-    'e3585sh2-3ad5.aws-agent.org' => '58.247.187.159',
-    'fd025gz0-c617.aws-agent.org' => '58.247.187.159',
-    '0bc52bj8-10e0.aws-agent.org' => '58.247.187.159'
-  }
-  abort "#{file}: hosts must map the current Flower entrances" unless clash['hosts'] == expected_hosts
-  abort "#{file}: dead Beijing/Guangzhou/180.188.20.131 entrances must not be pinned" if %w[116.242.224.8 119.147.195.213 58.247.187.127 180.188.20.131].any? { |ip| clash['hosts'].value?(ip) }
+  abort "#{file}: Flower entry IPs must not be pinned in hosts (2026-12-02: subscription handles scheduling)" if clash.key?('hosts')
   apple_dns_key = '+.cdn-apple.com,swcdn.apple.com,swdist.apple.com,swscan.apple.com,ocsp2.apple.com,+.aaplimg.com,+.mzstatic.com,+.akadns.net,+.akamaiedge.net,+.ks-cdn.com,+.ksyuncdn.com,+.alikunlun.com'
   expected_policy = {
     apple_dns_key => %w[https://223.5.5.5/dns-query https://doh.pub/dns-query],
@@ -278,4 +272,4 @@ marker = "\n# 规则从上到下匹配"
 texts = FILES.map { |f| File.read(File.join(root, f)) }
 abort 'Clash: rules marker missing' unless texts.all? { |t| t.scan(marker).size == 1 }
 
-puts "Validated #{FILES.join(' + ')}: #{counts[0]} rules; Flower hosts and encrypted DNS."
+puts "Validated #{FILES.join(' + ')}: #{counts[0]} rules; encrypted DNS, no pinned Flower entry."

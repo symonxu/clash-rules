@@ -24,7 +24,7 @@ tun_excluded_routes = general.lines.find { |line| line.start_with?('tun-excluded
 abort "#{CFG}: tailnet routes must not bypass the built-in Tailscale module" if skip_proxy.include?('100.64.0.0/10') || skip_proxy.include?('*.ts.net') || tun_excluded_routes.include?('100.64.0.0/10')
 active_lines = content.lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
 abort "#{CFG}: dead entrance IPs 119.147.195.213, 58.247.187.127 and 180.188.20.131 must be removed" if active_lines.any? { |l| l.include?('119.147.195.213') || l.include?('58.247.187.127') || l.include?('180.188.20.131') }
-%w[58.247.187.159 223.5.5.5 223.6.6.6 1.12.12.12 119.29.29.29].each do |ip|
+%w[223.5.5.5 223.6.6.6 1.12.12.12 119.29.29.29].each do |ip|
   abort "#{CFG}: #{ip} must bypass the tunnel" unless skip_proxy.include?(ip) && tun_excluded_routes.include?(ip)
 end
 # 2026-11-23：阿里双路纯 IP DoH（223.5.5.5 + 223.6.6.6），省去 DoH 域名引导并避免 1.12.12.12 高延迟与单点超时，同时防明文劫持与 App Store 坏 IP。
@@ -34,11 +34,13 @@ abort "#{CFG}: QUIC block must be all (global UDP/443 block)" unless content.mat
 
 hy_path = File.join(root, 'XM-Clash-HY.yaml')
 abort 'XM-Clash-HY.yaml missing' unless File.exist?(hy_path)
-hy_hosts = File.read(hy_path).scan(/^\s+([0-9a-z.-]+\.aws-agent\.org):\s+(\d+\.\d+\.\d+\.\d+)\s*$/)
-abort "XM-Clash-HY.yaml: expected the three current Flower hosts, found #{hy_hosts.size}" unless hy_hosts.size == 3
-hy_hosts.each do |name, ip|
-  abort "#{CFG}: host #{name} must match HY (#{ip})" unless content.include?("#{name} = #{ip}")
-end
+hy_content = File.read(hy_path)
+# 2026-12-02：入口 IP 交回订阅自带调度，两份配置都不允许再写死 *.aws-agent.org 的 IP。
+abort 'XM-Clash-HY.yaml: must not pin Flower entry IPs in hosts (subscription handles scheduling)' if hy_content.match?(/^\s+[0-9a-z.-]+\.aws-agent\.org:\s+\d+\.\d+\.\d+\.\d+$/)
+host_section = content.split('[Host]', 2).last.split('[Proxy Group]', 2).first
+abort "#{CFG}: [Host] must not pin Flower entry IPs any more" if host_section.match?(/\.aws-agent\.org\s*=/)
+abort "#{CFG}: skip-proxy/tun-excluded-routes must not carry a pinned Flower entry IP" if general.match?(/58\.247\.187\.\d+/)
+
 
 expected_groups = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新'].freeze
 groups = content.scan(/^([A-Za-z0-9\u4e00-\u9fa5-]+)\s*=\s*(select|url-test|fallback)/).map(&:first)
