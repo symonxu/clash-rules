@@ -6,9 +6,10 @@
 | --- | --- | --- | --- |
 | 极速云 | 极速云订阅 | `XM-Clash-JSY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-JSY.yaml |
 | 花云 | 花云订阅 | `XM-Clash-HY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-HY.yaml |
+| 花云（Clash.app 专版，内置 Tailnet） | 花云订阅 | `XM-Clash-Hako` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-Hako.yaml |
 | 小火箭（Shadowrocket） | 花云订阅 | `XM-Shadowrocket-HY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Shadowrocket-HY.conf |
 
-两个 Clash 方案可以同时存在，哪家出问题就切到另一个组合；小火箭用户可直接使用 `XM-Shadowrocket-HY.conf`。
+几个 Clash 方案可以同时存在，哪家出问题就切到另一个组合；小火箭用户可直接使用 `XM-Shadowrocket-HY.conf`。
 
 **仓库里绝不能出现订阅地址、节点信息或任何凭据。** 文件只有分组、规则和 DNS；CI 会拦截白名单以外的链接。花云另有全局 TCP 保活：闲置 30 秒后开始探测，之后每 15 秒一次。
 
@@ -27,6 +28,18 @@
 入口和模式的说明见 clash.md 文档：iPhone https://clash.md/zh/guide/ios ，Mac https://clash.md/zh/guide/macos 。节点来源与规则方案的组合方式以 App 开源代码为准：https://github.com/ProjectClash/Clash-Client 。
 
 Mac 上不要同时开着 Clash App 和其他代理软件的 TUN（例如 Clash Verge），两个都会接管系统流量。
+
+## Clash.app 专版：内置 Tailnet 出站（XM-Clash-Hako）
+
+`XM-Clash-Hako.yaml` 与 `XM-Clash-HY.yaml` 的分流规则逐条相同，只改三处：
+
+- **不写死花云入口**：没有 `hosts`，入口 IP 交给订阅自带的调度，入口换 IP 不用再改仓库。
+- **不写 `tun` 段**：Clash.app 用 Apple Network Extension 接管网络，连接即启动、断开即停止，不需要桌面式 TUN 开关。
+- **内置 Tailnet 出站**：`proxies` 里有一个 `type: tailscale` 的 `TAILNET-TS`，配 `TAILNET` 策略组和两条规则（`DOMAIN-SUFFIX,ts.net` 与 `IP-CIDR,100.64.0.0/10`），不再依赖系统里的 Tailscale App。
+
+用法：节点来源照常选花云订阅，规则方案选 `XM-Clash-Hako`。第一次用内置 Tailnet 前，在 Tailscale 后台 Settings › Keys 生成 auth key，填进配置里的 `auth-key`；不填时把 `log-level` 保持 `info`，连接后到日志里打开 `https://login.tailscale.com/a/...` 登录链接即可。
+
+`TAILNET-TS` 会以一台新设备加入你的 Tailnet（默认名 `macbook-air-hako`）。如果你仍想让系统里的 Tailscale App 保持在线，Tailnet 里会看到两台设备，改一下 `hostname` 区分开即可。
 
 ## 在小火箭（Shadowrocket）里怎么用
 
