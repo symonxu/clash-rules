@@ -1,10 +1,10 @@
 # XM Clash 规则配置 · 花云版（专供 Clash.app / Hako，Mac 与 iPhone/iPad 通用；说明见 README.md）
 # 纯规则方案：没有节点、没有订阅地址、没有 hosts，不写死任何入口 IP。节点由你在 App 里导入的花云订阅（节点来源）提供。
 # 分组用 include-all + 节点名正则筛选；XM-AI工具 与 XM-日常上网 为手动 select 的 7 条线路。
-# 内置 Tailnet 出站（type: tailscale）：首次加入需要 auth-key，或把 log-level 设为 info 后从日志里打开登录链接。
+# 不内置 tailnet 出站：tailnet 流量直连交给系统里的 Tailscale App（与 VERGE 版同样的两条规则）。
 # 与 Verge 版 XM-Clash-HY.yaml 的分流一致；CI 校验两份文件。任何分组都不得包含香港节点。
 mode: rule
-log-level: info
+log-level: warning
 ipv6: false
 unified-delay: true
 tcp-concurrent: true
@@ -48,6 +48,7 @@ dns:
     - '+.openbot.run'
     - '+.openbot.site'
     - '+.apt-agent.org'
+    - '+.ts.net'
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
@@ -59,20 +60,12 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
   nameserver-policy:
+    '+.ts.net': ['100.100.100.100']
     '+.cdn-apple.com,swcdn.apple.com,swdist.apple.com,swscan.apple.com,ocsp2.apple.com,+.aaplimg.com,+.mzstatic.com,+.akadns.net,+.akamaiedge.net,+.ks-cdn.com,+.ksyuncdn.com,+.alikunlun.com': ['https://223.5.5.5/dns-query', 'https://doh.pub/dns-query']
 # TUN 由 Clash.app 自己管理（连接即接管、断开即停止），本文件不写 tun 段。
 # 2026-12-02：不再写死花云入口，交回订阅/系统 DNS 的入口调度（proxy-server-nameserver 用国内明文 223/119）。
 # 历史：2026-11-29 与 2026-12-01 两次入口故障（58.247.187.127 全超时、180.188.20.131 全端口 ECONNREFUSED），
 # 每次都要手动改 hosts 才能恢复；用户 2026-12-02 决定改回订阅自带调度，接受入口 IP 波动带来的延迟抖动。
-# 内置 Tailnet 出站：让 Clash 自己以一台设备身份加入你的 Tailnet，不再依赖系统里的 Tailscale App。
-# auth-key 在 Tailscale 后台 Settings › Keys 生成；不填则首次连接时日志里会打印登录链接（log-level 需为 info）。
-proxies:
-  - name: TAILNET-TS
-    type: tailscale
-    hostname: macbook-air-hako
-    # auth-key: tskey-auth-xxxxxxxxxxxx
-    udp: true
-    accept-routes: true
 proxy-groups:
   # Google、AI、OpenBot 合成一组，手动选择。2026-11-19 实测日本出口访问谷歌主站/YouTube/账号全部超时，
   # 美国节点正常，因此加入 2 条美国 + 1 条韩国节点可手动切换；台湾两条保留待入口修复后使用。
@@ -136,11 +129,6 @@ proxy-groups:
     type: select
     proxies:
       - DIRECT
-  # Tailnet 内网地址与 MagicDNS 名字交给内置 Tailscale 节点。
-  - name: TAILNET
-    type: select
-    proxies:
-      - TAILNET-TS
 # 规则从上到下匹配；由 scripts/validate_clash.rb 校验（语法、目标组、重复、顺序）。
 rules:
   - DOMAIN,localhost,DIRECT
@@ -154,9 +142,6 @@ rules:
   - IP-CIDR6,::1/128,DIRECT,no-resolve
   - IP-CIDR6,fc00::/7,DIRECT,no-resolve
   - IP-CIDR6,fe80::/10,DIRECT,no-resolve
-  # Tailnet：MagicDNS 名字走域名规则，100.64.0.0/10 走地址规则。两条都要，缺一条就会兜底到别的组。
-  - DOMAIN-SUFFIX,ts.net,TAILNET
-  - IP-CIDR,100.64.0.0/10,TAILNET,no-resolve
   # 屏蔽 QUIC（UDP 443），迫使 App 回落到 TCP，让域名规则生效（无嗅探时 UDP 只能按 IP 匹配）。放在局域网直连之后、域名规则之前。
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
   # Tailscale 必须直连：控制面、DERP/STUN 探测和 tailnet 流量走默认规则会被送进机场，导致握手 1 秒以上且只能走 DERP 中转。
