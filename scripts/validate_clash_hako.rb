@@ -3,7 +3,7 @@
 # 与小火箭/Verge 版保持同样的分流，但有三处差异：
 #   1. 不写死花云入口（无 hosts，入口交给订阅调度）；
 #   2. 不写 tun 段（Clash.app 用 Apple NE 接管网络，连接即启动、断开即停止）；
-#   3. 增加内置 tailnet 出站（type: tailscale）+ TAILNET 组 + 两条 ts.net 规则。
+#   3. 不内置 tailnet 出站：tailnet 交给系统 Tailscale App（ts.net 与 100.64.0.0/10 直连）。
 Encoding.default_external = Encoding::UTF_8
 Encoding.default_internal = Encoding::UTF_8
 require 'yaml'
@@ -25,21 +25,16 @@ abort "#{FILE}: must not pin a Flower entry (no hosts, no *.aws-agent.org mappin
 abort "#{FILE}: must not contain a hard-coded entry IP" if code.match?(/58\.247\.187\.\d+|180\.188\.20\.1\d\d|119\.147\.195\.\d+|116\.242\.224\.\d+/)
 abort "#{FILE}: must not contain a real Tailscale auth key" if code.include?('tskey-')
 
-# ---- 内置 tailnet 出站 ----
-proxies = clash['proxies']
-abort "#{FILE}: proxies must contain exactly the built-in tailnet node" unless proxies.is_a?(Array) && proxies.size == 1
-ts = proxies.first
-abort "#{FILE}: tailnet outbound must be type tailscale" unless ts['name'] == 'TAILNET-TS' && ts['type'] == 'tailscale'
-abort "#{FILE}: tailnet outbound must not embed an auth key" if ts.key?('auth-key') && !ts['auth-key'].to_s.empty?
+# ---- 不得内置 tailnet 出站（tailnet 交给系统 Tailscale App）----
+abort "#{FILE}: must not define proxies (nodes come from the subscription source)" if clash.key?('proxies')
+abort "#{FILE}: must not contain a built-in tailscale outbound" if code.match?(/type:\s*tailscale/)
 
 # ---- 策略组 ----
 groups = clash['proxy-groups']
 abort "#{FILE}: proxy-groups missing" unless groups.is_a?(Array)
 names = groups.map { |g| g['name'] }
-expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新', 'TAILNET']
+expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新']
 abort "#{FILE}: groups must be #{expected.inspect} (found #{names.inspect})" unless names == expected
-tailnet = groups.find { |g| g['name'] == 'TAILNET' }
-abort "#{FILE}: TAILNET must be a select group containing TAILNET-TS" unless tailnet['type'] == 'select' && tailnet['proxies'] == ['TAILNET-TS']
 update = groups.find { |g| g['name'] == 'XM-系统更新' }
 abort "#{FILE}: XM-系统更新 must only contain DIRECT" unless update['proxies'] == ['DIRECT']
 # 任何分组都不得包含香港节点
@@ -52,7 +47,7 @@ end
 # ---- 规则 ----
 rules = clash['rules']
 abort "#{FILE}: rules missing" unless rules.is_a?(Array) && rules.size > 200
-need = ['DOMAIN-SUFFIX,ts.net,TAILNET', 'IP-CIDR,100.64.0.0/10,TAILNET,no-resolve']
+need = ['DOMAIN-SUFFIX,ts.net,DIRECT', 'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve']
 need.each do |r|
   abort "#{FILE}: missing rule #{r}" unless rules.include?(r)
 end
@@ -70,4 +65,9 @@ targets.each do |t|
   abort "#{FILE}: rule target #{t} is not a defined group"
 end
 
-puts "Validated #{FILE}: #{rules.size} rules, #{names.size} groups, built-in tailnet outbound, no pinned entry."
+# ---- 与系统 Tailscale App 共存 ----
+dns = clash['dns']
+abort "#{FILE}: +.ts.net must bypass fake-ip (system Tailscale MagicDNS)" unless dns.fetch('fake-ip-filter').include?('+.ts.net')
+abort "#{FILE}: +.ts.net must resolve via 100.100.100.100" unless dns.fetch('nameserver-policy').key?('+.ts.net')
+
+puts "Validated #{FILE}: #{rules.size} rules, #{names.size} groups, tailnet delegated to system Tailscale, no pinned entry."
