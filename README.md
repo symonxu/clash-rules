@@ -56,6 +56,8 @@ Mac 上不要同时开着 Clash App 和其他代理软件的 TUN（例如 Clash 
 
 `100.64.0.0/10` 和 `*.ts.net` 不能再加回 `DIRECT`，否则内置节点收不到 tailnet 流量。节点名不是 `TS-iPhone` 时，组合会提示找不到该节点，改配置里的组或改节点名二选一。
 
+**限制（2026-12-04 实测）**：OpenBot 的 Mobile Connect「专用网络」目前不认 Clash / Shadowrocket 的内置 Tailscale。它要求手机自己也持有 `100.64.0.0/10` 或 RFC 1918 地址；Clash 的 TUN 是 `198.18.x`，手机没有 `100.x` 接口，私网候选会被丢弃，表现为一直「连接中」。这是 OpenBot 的已知问题（`nightly-labs/openbot#10433`）。需要用 OpenBot 时，先在 Mac 把 Mobile Connect 切回「Through OpenBot」；官方 Tailscale App 可以连，但会和 Clash 抢 iOS 唯一的 VPN 槽。内置节点本身对 Safari、SSH 等 tailnet 访问正常。
+
 ## 在小火箭（Shadowrocket）里怎么用
 
 小火箭支持标准的 `.conf` 远程规则配置文件。本仓库提供唯一一份 `XM-Shadowrocket-HY.conf`，内置七大分流策略组、全部 309 条分流规则，以及内置 Tailscale 模块所需的 `TAILSCALE` 路由（回家 Wi‑Fi 与外出蜂窝用同一份，不需要切换场景）。各策略组使用 `policy-regex-filter` 自动匹配花云订阅中的节点：
