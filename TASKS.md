@@ -9,7 +9,7 @@
 
 ## 🤝 双端 AI 交接上下文 (Antigravity ⇄ Cursor)
 
-- **最近更新端**：`OpenBot` (2026-11-30)
+- **最近更新端**：`OpenBot` (2026-12-04)
 - **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
 - **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）不再写死入口，`hosts` 已删除、`[Host]` 为空，入口 IP 由订阅自带调度（`*.aws-agent.org -> *.apt-agent.org` 再解析）决定；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
 
@@ -22,6 +22,8 @@
 ---
 
 ## ✅ 最近已完成 (Recently Completed)
+
+- [x] **2026-12-04**：新增 Clash.app iOS 专用规则方案 `XM-Clash-iOS.yaml`（285 条规则、8 个策略组），解决 iPhone 上「Clash 与系统 Tailscale App 只能二选一」的问题：`ts.net` 与 `100.64.0.0/10` 改由 `TAILNET` 组（select，成员 `TS-iPhone`）接走，去掉 macOS 的两条 `PROCESS-NAME` 与两条 `DIRECT` 版本，`fake-ip-filter` / `nameserver-policy` 移除 `+.ts.net`（内置节点按 fake-ip + 域名规则解析 MagicDNS）。`TS-iPhone` 由 App「我的节点」的 Tailscale 节点编辑器提供（auth key、`udp: true`、`exit-node` 留空），仓库不写 `proxies`、不写 `type: tailscale`、不含凭据。Mac 仍用 `XM-Clash-Hako.yaml` + 系统 Tailscale App（内置出站没有入站监听，Mac 切内置会让手机连不进 OpenBot）。新增 `scripts/validate_clash_ios.rb` 并接入 `validate_rules.rb`；README、AGENTS、URL 白名单同步。校验：`ruby scripts/validate_rules.rb` 全量通过。回滚：删除该 YAML 与 validator，并还原 README / AGENTS / TASKS / `validate_rules.rb` / `validate_urls.rb` 五处引用。
 
 - [x] **2026-12-02（修订）**：按用户决定不把 Tailscale 放进 Clash，`XM-Clash-Hako.yaml` 撤回内置 tailnet 出站（删除 `proxies` 的 `TAILNET-TS`、`TAILNET` 组与两条 TAILNET 规则，`log-level` 回到 `warning`），恢复与系统 Tailscale App 共存的三项：`+.ts.net` 跳过 fake-ip、`nameserver-policy` 走 `100.100.100.100`、`DOMAIN-SUFFIX,ts.net,DIRECT` 与 `IP-CIDR,100.64.0.0/10,DIRECT,no-resolve`。validator 改为断言该文件不得出现 `type: tailscale` 且必须保留上述共存项。
 - [x] **2026-12-02**：新增 Clash.app（Hako）专用规则文件 `XM-Clash-Hako.yaml`（289 条规则、8 个策略组）：与 `XM-Clash-HY.yaml` 分流逐条相同，去掉 `hosts`（入口交给订阅调度）与 Verge 专用 `tun` 段，并内置 `type: tailscale` 出站 `TAILNET-TS` + `TAILNET` 组 + `ts.net`/`100.64.0.0/10` 两条规则；去掉 `fake-ip-filter` 与 `nameserver-policy` 里的 `+.ts.net`（内置节点按官方文档走 fake-ip 即可），`log-level` 设为 `info` 以便首次显示登录链接。新增 `scripts/validate_clash_hako.rb` 并接入 `validate_rules.rb`；README 增补用法，URL 白名单加入新文件链接与 `login.tailscale.com`。
