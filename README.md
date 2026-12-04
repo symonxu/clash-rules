@@ -1,12 +1,13 @@
 # XM 个人分流规则（Clash App）
 
-本仓库维护两份并行的 Clash 规则配置与一份 Shadowrocket（小火箭）规则配置，给 Clash App（「Clash - 基于规则的网络代理工具」，clash.md）在 iPhone、iPad 和 Mac 上共用。两份单订阅文件的分组和**规则完全相同**，只有各组筛选节点的正则不同：
+本仓库维护多份 Clash 规则配置与一份 Shadowrocket（小火箭）规则配置，给 Clash App（「Clash - 基于规则的网络代理工具」，clash.md）在 iPhone、iPad 和 Mac 上共用。几份单订阅文件的分组和**规则基本相同**，只有各组筛选节点的正则，以及 tailnet 那一段按客户端不同：
 
 | 组合 | 节点来源 | 规则方案 | 配置链接 |
 | --- | --- | --- | --- |
 | 极速云 | 极速云订阅 | `XM-Clash-JSY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-JSY.yaml |
 | 花云 | 花云订阅 | `XM-Clash-HY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-HY.yaml |
 | 花云（Clash.app 专版） | 花云订阅 | `XM-Clash-Hako` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-Hako.yaml |
+| 花云（Clash.app iOS 专版） | 花云订阅 + 我的节点 | `XM-Clash-iOS` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-iOS.yaml |
 | 小火箭（Shadowrocket） | 花云订阅 | `XM-Shadowrocket-HY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Shadowrocket-HY.conf |
 
 几个 Clash 方案可以同时存在，哪家出问题就切到另一个组合；小火箭用户可直接使用 `XM-Shadowrocket-HY.conf`。
@@ -38,6 +39,22 @@ Mac 上不要同时开着 Clash App 和其他代理软件的 TUN（例如 Clash 
 - **与系统 Tailscale App 共存**：`DOMAIN-SUFFIX,ts.net,DIRECT` 与 `IP-CIDR,100.64.0.0/10,DIRECT,no-resolve` 把 tailnet 流量交给系统里的 Tailscale App，MagicDNS 走 `100.100.100.100`，`+.ts.net` 跳过 fake-ip。**不内置 tailnet 出站**，所以不需要 auth key。
 
 用法：节点来源照常选花云订阅，规则方案选 `XM-Clash-Hako`。
+
+## Clash.app iOS 专版（XM-Clash-iOS）
+
+`XM-Clash-iOS.yaml` 只给 iPhone / iPad 用，和 `XM-Clash-Hako.yaml` 的分流完全一致，只把 tailnet 那一段改为 Clash 内置 Tailscale 出站：
+
+- `DOMAIN-SUFFIX,ts.net` 与 `IP-CIDR,100.64.0.0/10,no-resolve` 指向 `TAILNET` 组，组里只有 `TS-iPhone`；不再写 macOS 的 `PROCESS-NAME` 直连。
+- `fake-ip-filter` 不再跳过 `+.ts.net`，`nameserver-policy` 也不再把它交给 `100.100.100.100`，由内置节点按 fake-ip + 域名规则自行解析 MagicDNS 全名。
+- iOS 同一时间只允许一条 VPN 隧道，系统 Tailscale App 和 Clash 不能同时连接，所以手机端必须内置；Mac 仍用系统 Tailscale App（内置出站没有面向本机服务的监听，Mac 切内置后手机就连不进 OpenBot）。
+
+用法：
+
+1. **添加内置节点**：配置 → 节点（我的节点）→ 添加节点 → 选 `Tailscale`，名称必须填 `TS-iPhone`，填入 Reusable 的 auth key，`hostname` 可填 `iphone-hako`，打开 `udp`，`exit-node` 留空。
+2. **组合**：节点来源同时选中花云订阅与「我的节点」，规则方案选 `XM-Clash-iOS`。
+3. 首次连接后访问一次 Mac 的 Tailnet 地址（`100.x`，或 `机器名.tailnet.ts.net`）触发节点加入 Tailnet，约 10 秒；`Tailscale` 后台会出现 `iphone-hako` 这台设备。
+
+`100.64.0.0/10` 和 `*.ts.net` 不能再加回 `DIRECT`，否则内置节点收不到 tailnet 流量。节点名不是 `TS-iPhone` 时，组合会提示找不到该节点，改配置里的组或改节点名二选一。
 
 ## 在小火箭（Shadowrocket）里怎么用
 
@@ -81,7 +98,7 @@ Mac 上不要同时开着 Clash App 和其他代理软件的 TUN（例如 Clash 
 
 ## DNS
 
-`223.5.5.5`、`119.29.29.29`，极速云与花云两份 Clash 配置全部采用标准 fake-ip 方案（局域网、captive.apple.com、time.apple.com、微软联网检测不走 fake-ip）；IPv6 关闭。Apple 系统更新相关域名（cdn-apple.com、swcdn/swdist/swscan/ocsp2、aaplimg、akadns、akamaiedge 及 CDN 落点 ks-cdn/ksyuncdn/alikunlun）用 `nameserver-policy` 走 DoH（`https://223.5.5.5/dns-query`、`https://doh.pub/dns-query`）并跳过 fake-ip；TUN 下不要用 `system`（会回环到 mihomo）。`+.openbot.run` 和 `+.openbot.site` 跳过 fake-ip（返回真实 IP），规则走 XM-AI工具。原因是 TURN/WebRTC 不能用 198.18.0.0/16 假地址。GEOIP 数据库（`geox-url`）用 jsDelivr 镜像 `testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release`，大陆可下载。Clash YAML 中 `+.ts.net` 跳过 fake-ip 并通过 `nameserver-policy` 交给 Tailscale MagicDNS（`100.100.100.100`），`tun.route-exclude-address` 排除 `100.64.0.0/10`，并在规则段加入两条精确 `PROCESS-NAME` 直连（`io.tailscale.ipn.macsys.network-extension` 与 `Tailscale`，覆盖 macOS 官方 Tailscale 守护进程与 STUN 探针，共 282 条规则）；这些设置用于 Clash YAML 与官方 Tailscale App 共存。小火箭使用内置 Tailscale 模块，应将 tailnet 流量留在 TUN 并交给 `TAILSCALE` 策略，不能沿用上述旁路设置；单一配置 `XM-Shadowrocket-HY.conf` 共 309 条域名与 IP 规则，家/外通用。iOS 不能按进程分流（见 https://clash.md/zh/guide/config/apple-platforms ），Clash 在 iOS 上会安全跳过精确 `PROCESS-NAME` 规则（不使用通配/正则进程匹配）。
+`223.5.5.5`、`119.29.29.29`，极速云与花云两份 Clash 配置全部采用标准 fake-ip 方案（局域网、captive.apple.com、time.apple.com、微软联网检测不走 fake-ip）；IPv6 关闭。Apple 系统更新相关域名（cdn-apple.com、swcdn/swdist/swscan/ocsp2、aaplimg、akadns、akamaiedge 及 CDN 落点 ks-cdn/ksyuncdn/alikunlun）用 `nameserver-policy` 走 DoH（`https://223.5.5.5/dns-query`、`https://doh.pub/dns-query`）并跳过 fake-ip；TUN 下不要用 `system`（会回环到 mihomo）。`+.openbot.run` 和 `+.openbot.site` 跳过 fake-ip（返回真实 IP），规则走 XM-AI工具。原因是 TURN/WebRTC 不能用 198.18.0.0/16 假地址。GEOIP 数据库（`geox-url`）用 jsDelivr 镜像 `testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release`，大陆可下载。Clash YAML 中 `+.ts.net` 跳过 fake-ip 并通过 `nameserver-policy` 交给 Tailscale MagicDNS（`100.100.100.100`），`tun.route-exclude-address` 排除 `100.64.0.0/10`，并在规则段加入两条精确 `PROCESS-NAME` 直连（`io.tailscale.ipn.macsys.network-extension` 与 `Tailscale`，覆盖 macOS 官方 Tailscale 守护进程与 STUN 探针）；这些设置用于 Clash YAML 与官方 Tailscale App 共存。`XM-Clash-iOS.yaml` 是例外：它使用内置 Tailscale 节点，`ts.net` / `100.64.0.0/10` 交给 `TAILNET`，不写 `PROCESS-NAME`，也不跳过 `+.ts.net` 的 fake-ip。小火箭使用内置 Tailscale 模块，应将 tailnet 流量留在 TUN 并交给 `TAILSCALE` 策略，不能沿用上述旁路设置；单一配置 `XM-Shadowrocket-HY.conf` 共 309 条域名与 IP 规则，家/外通用。iOS 不能按进程分流（见 https://clash.md/zh/guide/config/apple-platforms ），Clash 在 iOS 上会安全跳过精确 `PROCESS-NAME` 规则（不使用通配/正则进程匹配）。
 
 ## 主要分流
 

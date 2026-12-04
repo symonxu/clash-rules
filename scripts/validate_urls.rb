@@ -17,6 +17,7 @@ allowed_urls = Set.new([
   'https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-JSY.yaml',
   'https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-HY.yaml',
   'https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-Hako.yaml',
+  'https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-iOS.yaml',
   'https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Shadowrocket-HY.conf',
   'https://raw.githubusercontent.com/symonxu/clash-rules/main/modules/flower-entry-monitor.sgmodule',
   'https://raw.githubusercontent.com/symonxu/clash-rules/main/modules/flower-entry-monitor.js',
