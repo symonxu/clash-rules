@@ -49,6 +49,7 @@ dns:
     - '+.openbot.site'
     - '+.apt-agent.org'
     - '+.ts.net'
+    - '+.tailscale.com'
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
@@ -131,6 +132,18 @@ proxy-groups:
       - DIRECT
 # 规则从上到下匹配；由 scripts/validate_clash.rb 校验（语法、目标组、重复、顺序）。
 rules:
+  # Tailscale 必须直连，且优先级高于局域网与 QUIC 规则：控制面、DERP/STUN 探测和 tailnet 流量走默认规则会被送进机场，导致握手 1 秒以上且只能走 DERP 中转。
+  # 四个 PROCESS-NAME 覆盖 macOS App/App Store 扩展（io.tailscale.ipn… / IPNExtension）、GUI 与独立守护进程（tailscaled）；iOS 端 Clash 会安全跳过精确 PROCESS-NAME 规则。
+  # 100.64.0.0/10 是 tailnet 网段（含 MagicDNS 的 100.100.100.100），41641 是 Tailscale 直连默认端口，任何时候都不能代理。
+  - PROCESS-NAME,io.tailscale.ipn.macsys.network-extension,DIRECT
+  - PROCESS-NAME,IPNExtension,DIRECT
+  - PROCESS-NAME,Tailscale,DIRECT
+  - PROCESS-NAME,tailscaled,DIRECT
+  - DOMAIN-SUFFIX,ts.net,DIRECT
+  - DOMAIN-SUFFIX,tailscale.com,DIRECT
+  - DOMAIN-SUFFIX,tailscale.io,DIRECT
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - DST-PORT,41641,DIRECT
   - DOMAIN,localhost,DIRECT
   - DOMAIN-SUFFIX,local,DIRECT
   - DOMAIN-SUFFIX,lan,DIRECT
@@ -144,15 +157,6 @@ rules:
   - IP-CIDR6,fe80::/10,DIRECT,no-resolve
   # 屏蔽 QUIC（UDP 443），迫使 App 回落到 TCP，让域名规则生效（无嗅探时 UDP 只能按 IP 匹配）。放在局域网直连之后、域名规则之前。
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
-  # Tailscale 必须直连：控制面、DERP/STUN 探测和 tailnet 流量走默认规则会被送进机场，导致握手 1 秒以上且只能走 DERP 中转。
-  # 两条 PROCESS-NAME 分别对应 macOS 官方 Tailscale 守护进程与 App/CLI（STUN 3478 探针）；iOS 端 Clash 会安全跳过精确 PROCESS-NAME 规则。
-  # 100.64.0.0/10 是 tailnet 网段（含 MagicDNS 的 100.100.100.100），任何时候都不能代理。
-  - PROCESS-NAME,io.tailscale.ipn.macsys.network-extension,DIRECT
-  - PROCESS-NAME,Tailscale,DIRECT
-  - DOMAIN-SUFFIX,tailscale.com,DIRECT
-  - DOMAIN-SUFFIX,tailscale.io,DIRECT
-  - DOMAIN-SUFFIX,ts.net,DIRECT
-  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
   - DOMAIN-SUFFIX,infura.io,XM-Web3
   - DOMAIN-SUFFIX,alchemy.com,XM-Web3
   - DOMAIN-SUFFIX,alchemyapi.io,XM-Web3
