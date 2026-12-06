@@ -50,6 +50,20 @@ dns:
     - '+.openbot.run'
     - '+.openbot.site'
     - '+.apt-agent.org'
+    - '+.amemv.com'
+    - '+.douyin.com'
+    - '+.douyincdn.com'
+    - '+.douyinpic.com'
+    - '+.douyinstatic.com'
+    - '+.douyinvod.com'
+    - '+.idouyinvod.com'
+    - '+.ixigua.com'
+    - '+.ixiguavideo.com'
+    - '+.pstatp.com'
+    - '+.snssdk.com'
+    - '+.toutiao.com'
+    - '+.bytednsdoc.com'
+    - '+.zjcdn.com'
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
@@ -433,6 +447,21 @@ rules:
   - DOMAIN-SUFFIX,pscp.tv,XM-日常上网
   - DOMAIN-SUFFIX,periscope.tv,XM-日常上网
   - DOMAIN-SUFFIX,twittercdn.com,XM-日常上网
+  # 抖音/字节系强制直连：视频 CDN 本就走国内，评论/搜索/作者主页的 aweme 接口在 fake-ip 下容易被判成境外而落到 MATCH 代理，表现为只卡这几处。
+  - DOMAIN-SUFFIX,amemv.com,DIRECT
+  - DOMAIN-SUFFIX,douyin.com,DIRECT
+  - DOMAIN-SUFFIX,douyincdn.com,DIRECT
+  - DOMAIN-SUFFIX,douyinpic.com,DIRECT
+  - DOMAIN-SUFFIX,douyinstatic.com,DIRECT
+  - DOMAIN-SUFFIX,douyinvod.com,DIRECT
+  - DOMAIN-SUFFIX,idouyinvod.com,DIRECT
+  - DOMAIN-SUFFIX,ixigua.com,DIRECT
+  - DOMAIN-SUFFIX,ixiguavideo.com,DIRECT
+  - DOMAIN-SUFFIX,pstatp.com,DIRECT
+  - DOMAIN-SUFFIX,snssdk.com,DIRECT
+  - DOMAIN-SUFFIX,toutiao.com,DIRECT
+  - DOMAIN,lf3-static.bytednsdoc.com,DIRECT
+  - DOMAIN,v5-dy-o-abtest.zjcdn.com,DIRECT
   - GEOSITE,CN,DIRECT
   - GEOIP,CN,DIRECT
   - MATCH,XM-日常上网
