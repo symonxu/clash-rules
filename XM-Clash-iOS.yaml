@@ -163,7 +163,7 @@ rules:
   - IP-CIDR6,fc00::/7,DIRECT,no-resolve
   - IP-CIDR6,fe80::/10,DIRECT,no-resolve
   # 屏蔽 QUIC（UDP 443），迫使 App 回落到 TCP，让域名规则生效（无嗅探时 UDP 只能按 IP 匹配）。放在局域网直连之后、域名规则之前。
-  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
+  # 2026-12-08：取消全局 QUIC 拦截。抖音/头条系的头像、视频封面走 HTTP/3，拦截 UDP/443 后图片白屏；QUIC 现按目标 IP 走规则（国内直连、境外走节点），节点不支持 UDP 时 App 会自动回落 TCP。
   # iOS 内置 Tailscale：控制面仍放直连，tailnet 网段和 MagicDNS 域名交给 TAILNET 组。
   # 不再写 macOS 的 PROCESS-NAME 直连（iOS 没有系统 Tailscale 进程，写了也匹配不到）。
   # 100.64.0.0/10 是 tailnet 网段（含 MagicDNS 的 100.100.100.100），不能交给花云。
