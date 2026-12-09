@@ -32,7 +32,7 @@ def validate_clash_ios(root)
   groups = clash['proxy-groups']
   abort "#{file}: proxy-groups missing" unless groups.is_a?(Array)
   names = groups.map { |g| g['name'] }
-  expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新', 'TAILNET']
+  expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新', 'TAILNET']
   abort "#{file}: groups must be #{expected.inspect} (found #{names.inspect})" unless names == expected
   update = groups.find { |g| g['name'] == 'XM-系统更新' }
   abort "#{file}: XM-系统更新 must only contain DIRECT" unless update['proxies'] == ['DIRECT']

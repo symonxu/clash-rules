@@ -7,7 +7,7 @@ root = File.expand_path('..', __dir__)
 # 花云另有 hosts：3 个 *.aws-agent.org 写成国内入口 IP。Clash 组合规则方案时丢掉订阅里的 hosts。
 # 不含节点或订阅；使用 include-all + filter + exclude-filter。
 FILES = ['XM-Clash-HY.yaml'].freeze
-GROUP_NAMES = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新'].freeze
+GROUP_NAMES = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新'].freeze
 QUIC_RULE = 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'.freeze
 OPENBOT_UDP_RULES = [
   'AND,((NETWORK,UDP),(DOMAIN-SUFFIX,openbot.run)),REJECT',
@@ -30,8 +30,6 @@ JSY_EXPECTED = {
   'XM-Web3' => ['🇲🇾 马来西亚', '🇵🇭 菲律宾', '🇻🇳 越南'],
   'XM-Bybit' => (1..12).map { |n| '🇹🇼 台湾_%02d' % n },
   'XM-Apple' => (1..3).map { |n| '🇺🇸 美国_%02d' % n },
-  # Anki：手动 select 日本_01、02、03（04+ 为负样本）。
-  'XM-Anki' => (1..3).map { |n| '🇯🇵 日本_%02d' % n },
   # 系统更新：DIRECT 在前（默认），日本_01–03 备用。
   'XM-系统更新' => (1..3).map { |n| '🇯🇵 日本_%02d' % n }
 }.freeze
@@ -55,8 +53,6 @@ HY_EXPECTED = {
   'XM-Web3' => ['🇰🇷 韩国标准 IEPL 专线 1', '🇰🇷 韩国标准 IEPL 专线 2', '🇻🇳 越南标准 IEPL 专线 1', '🇮🇩 印尼标准 IEPL 专线 1'],
   'XM-Bybit' => hy_pick.call('🇨🇳', '台湾', 3),
   'XM-Apple' => hy_pick.call('🇺🇸', '美国', 4),
-  # Anki：手动 select 日本高级 1、2、3（标准、实验性、高级 4+ 为负样本）。
-  'XM-Anki' => (1..3).map { |n| "🇯🇵 日本高级 IEPL 专线 #{n}" },
   'XM-系统更新' => (1..3).map { |n| "🇯🇵 日本高级 IEPL 专线 #{n}" }
 }.freeze
 # 负样本：标准 1–12（含 10+）、实验性、台湾标准 4–5、香港、马来西亚/菲律宾/越南等。
@@ -97,9 +93,9 @@ def check_file(root, file)
   tun = clash.fetch('tun')
   abort "#{file}: tun must set mtu 1360 and route-exclude-address [100.64.0.0/10]" unless tun == { 'mtu' => 1360, 'route-exclude-address' => ['100.64.0.0/10'] }
   groups = clash.fetch('proxy-groups')
-  abort "#{file}: groups must be exactly the seven XM groups in order" unless groups.map { |g| g['name'] } == GROUP_NAMES
+  abort "#{file}: groups must be exactly the six XM groups in order" unless groups.map { |g| g['name'] } == GROUP_NAMES
   allowed_keys = %w[name type include-all filter exclude-filter url interval tolerance timeout]
-  manual = %w[XM-Anki]
+  manual = []
   pinned = prof[:pinned] || {}
   samples = prof[:samples] + HK_SAMPLES + prof[:expected].values.flatten.uniq.flat_map { |n| hk_variants(n) }
   hk_direct = HK_SAMPLES + (1..15).flat_map { |n| ['🇭🇰 香港 %02d' % n, '🇭🇰 香港_%02d' % n, '🇭🇰 香港HKT家宽%d' % n] + TIERS.map { |t| "🇭🇰 香港#{t} IEPL 专线 #{n}" } }
@@ -235,9 +231,8 @@ def check_file(root, file)
   abort 'Clash: OpenBot must use XM-AI工具 before GEOIP,CN' unless openbot.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
   abort "#{file}: OpenBot domains must only use XM-AI工具 or REJECT" unless rules.select { |r| r.include?('openbot') }.all? { |r| r.end_with?(',XM-AI工具', ',REJECT') }
   abort "#{file}: OpenBot UDP reject rules must not be present" if OPENBOT_UDP_RULES.any? { |r| rules.include?(r) }
-  anki = %w[ankiweb.net ankiuser.net].map { |d| "DOMAIN-SUFFIX,#{d},XM-Anki" }
-  abort 'Clash: AnkiWeb must use XM-Anki before GEOIP,CN' unless anki.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
-  abort 'Clash: only AnkiWeb may use XM-Anki' unless rules.select { |r| r.end_with?(',XM-Anki') }.sort == anki.sort
+  anki = %w[ankiweb.net ankiuser.net].map { |d| "DOMAIN-SUFFIX,#{d},XM-日常上网" }
+  abort 'Clash: AnkiWeb must use XM-日常上网 before GEOIP,CN' unless anki.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
   vod = %w[vod-ap-aoc vod-ap2-aoc vod-ak-aoc vod-fa-aoc].map { |h| "DOMAIN-SUFFIX,#{h}.tv.apple.com,XM-Apple" } + ['DOMAIN-KEYWORD,-aoc.tv.apple.com,XM-Apple']
   abort 'Clash: Apple TV VOD CDN must use XM-Apple before tv.apple.com' unless vod.all? { |r| rules.include?(r) && rules.index(r) < rules.index('DOMAIN-SUFFIX,tv.apple.com,XM-Apple') }
   abort 'Clash: App Store must use DIRECT' unless %w[apps.apple.com itunes.apple.com mzstatic.com].all? { |d| rules.include?("DOMAIN-SUFFIX,#{d},DIRECT") }

@@ -42,7 +42,7 @@ abort "#{CFG}: [Host] must not pin Flower entry IPs any more" if host_section.ma
 abort "#{CFG}: skip-proxy/tun-excluded-routes must not carry a pinned Flower entry IP" if general.match?(/58\.247\.187\.\d+/)
 
 
-expected_groups = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新'].freeze
+expected_groups = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新'].freeze
 groups = content.scan(/^([A-Za-z0-9\u4e00-\u9fa5-]+)\s*=\s*(select|url-test|fallback)/).map(&:first)
 abort "#{CFG}: groups must match expected 7 groups (found #{groups.inspect})" unless groups == expected_groups
 
@@ -57,8 +57,6 @@ abort 'XM-日常上网 must be a manual select with the same seven nodes as XM-A
 bybit_line = lines.find { |l| l.start_with?('XM-Bybit =') }
 abort 'XM-Bybit must be fallback' unless bybit_line&.include?('= fallback,')
 
-anki_line = lines.find { |l| l.start_with?('XM-Anki =') }
-abort 'XM-Anki must be select' unless anki_line&.include?('= select,')
 
 sys_line = lines.find { |l| l.start_with?('XM-系统更新 =') }
 abort 'XM-系统更新 must be select with DIRECT only (no auto nodes)' unless sys_line&.strip == 'XM-系统更新 = select, DIRECT'
