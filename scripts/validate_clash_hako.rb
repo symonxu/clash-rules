@@ -33,7 +33,7 @@ abort "#{FILE}: must not contain a built-in tailscale outbound" if code.match?(/
 groups = clash['proxy-groups']
 abort "#{FILE}: proxy-groups missing" unless groups.is_a?(Array)
 names = groups.map { |g| g['name'] }
-expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-Anki', 'XM-系统更新']
+expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新']
 abort "#{FILE}: groups must be #{expected.inspect} (found #{names.inspect})" unless names == expected
 update = groups.find { |g| g['name'] == 'XM-系统更新' }
 abort "#{FILE}: XM-系统更新 must only contain DIRECT" unless update['proxies'] == ['DIRECT']
