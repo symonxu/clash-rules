@@ -352,7 +352,9 @@ rules:
   - DOMAIN-SUFFIX,youtu.be,XM-AI工具
   - DOMAIN-SUFFIX,ytimg.com,XM-AI工具
   - DOMAIN-SUFFIX,googlevideo.com,XM-AI工具
-  - DOMAIN-SUFFIX,goog,XM-AI工具
+  # .google 顶级域（gemini/notebooklm/notebook/labs 等）统一走 AI 工具组。原 `DOMAIN-SUFFIX,goog` 里的 .goog 不是顶级域，匹配不到任何域名（2026-12-09 修正）。
+  - DOMAIN-SUFFIX,google,XM-AI工具
+  - DOMAIN-SUFFIX,withgoogle.com,XM-AI工具
   - DOMAIN-SUFFIX,google-analytics.com,XM-AI工具
   - DOMAIN,antigravity-hub-auto-updater-974169037036.us-central1.run.app,XM-AI工具
   - DOMAIN-SUFFIX,meta.com,XM-日常上网
