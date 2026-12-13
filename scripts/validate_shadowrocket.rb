@@ -72,42 +72,50 @@ apple_tv_api_rules = [
   'DOMAIN,uts-api.itunes.apple.com,XM-Apple'
 ].freeze
 apple_tv_vod_rules = [
-  'DOMAIN-SUFFIX,vod-ap-aoc.tv.apple.com,DIRECT',
-  'DOMAIN-SUFFIX,vod-ap2-aoc.tv.apple.com,DIRECT',
-  'DOMAIN-SUFFIX,vod-ak-aoc.tv.apple.com,DIRECT',
-  'DOMAIN-SUFFIX,vod-fa-aoc.tv.apple.com,DIRECT',
-  'DOMAIN-KEYWORD,-aoc.tv.apple.com,DIRECT',
-  'DOMAIN,play-edge.itunes.apple.com,DIRECT',
-  'DOMAIN,hls.itunes.apple.com,DIRECT',
-  'DOMAIN,np-edge.itunes.apple.com,DIRECT'
+  'DOMAIN-SUFFIX,vod-ap-aoc.tv.apple.com,XM-Apple',
+  'DOMAIN-SUFFIX,vod-ap2-aoc.tv.apple.com,XM-Apple',
+  'DOMAIN-SUFFIX,vod-ak-aoc.tv.apple.com,XM-Apple',
+  'DOMAIN-SUFFIX,vod-fa-aoc.tv.apple.com,XM-Apple',
+  'DOMAIN-KEYWORD,-aoc.tv.apple.com,XM-Apple',
+  'DOMAIN,play-edge.itunes.apple.com,XM-Apple',
+  'DOMAIN,hls.itunes.apple.com,XM-Apple',
+  'DOMAIN,np-edge.itunes.apple.com,XM-Apple'
 ].freeze
 apple_tv_rules = apple_tv_api_rules + apple_tv_vod_rules
-app_store_direct_rules = [
-  'DOMAIN-SUFFIX,apps.apple.com,DIRECT',
-  'DOMAIN-SUFFIX,itunes.apple.com,DIRECT'
-].freeze
 app_store_itunes_proxy_rules = [
-  'DOMAIN,bag.itunes.apple.com,XM-日常上网',
-  'DOMAIN,sf-api-token-service.itunes.apple.com,XM-日常上网'
+  'DOMAIN,bag.itunes.apple.com,XM-Apple',
+  'DOMAIN,sf-api-token-service.itunes.apple.com,XM-Apple'
 ].freeze
 app_store_apps_proxy_rules = [
-  'DOMAIN,amp-api-edge.apps.apple.com,XM-日常上网',
-  'DOMAIN,amp-api.apps.apple.com,XM-日常上网',
-  'DOMAIN,amp-api-search-edge.apps.apple.com,XM-日常上网'
+  'DOMAIN,amp-api-edge.apps.apple.com,XM-Apple',
+  'DOMAIN,amp-api.apps.apple.com,XM-Apple',
+  'DOMAIN,amp-api-search-edge.apps.apple.com,XM-Apple'
 ].freeze
+us_apple_suffix_rules = [
+  'DOMAIN-SUFFIX,apps.apple.com,XM-Apple',
+  'DOMAIN-SUFFIX,itunes.apple.com,XM-Apple',
+  'DOMAIN-SUFFIX,mzstatic.com,XM-Apple',
+  'DOMAIN-SUFFIX,icloud.com,XM-Apple',
+  'DOMAIN-SUFFIX,icloud-content.com,XM-Apple',
+  'DOMAIN-SUFFIX,apple-cloudkit.com,XM-Apple',
+  'DOMAIN-SUFFIX,apple-livephotoskit.com,XM-Apple',
+  'DOMAIN-SUFFIX,apple.com,XM-Apple'
+].freeze
+xm_apple_rules = (apple_tv_rules + app_store_itunes_proxy_rules + app_store_apps_proxy_rules + us_apple_suffix_rules).freeze
 apple_tv_rules.each do |rule|
   abort "#{CFG}: Apple TV route missing #{rule}" unless rule_lines.include?(rule)
-  abort "#{CFG}: Apple TV route must precede App Store iTunes direct" unless rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,DIRECT').to_i
+  abort "#{CFG}: Apple TV route must precede App Store iTunes rule" unless rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,XM-Apple').to_i
 end
-abort "#{CFG}: App Store downloads must stay DIRECT" unless app_store_direct_rules.all? { |rule| rule_lines.include?(rule) }
 app_store_itunes_proxy_rules.each do |rule|
-  abort "#{CFG}: #{rule} must precede itunes.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,DIRECT').to_i
+  abort "#{CFG}: #{rule} must precede itunes.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,XM-Apple').to_i
 end
 app_store_apps_proxy_rules.each do |rule|
-  abort "#{CFG}: #{rule} must precede apps.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,apps.apple.com,DIRECT').to_i
+  abort "#{CFG}: #{rule} must precede apps.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,apps.apple.com,XM-Apple').to_i
 end
-abort "#{CFG}: mzstatic.com icons/assets must use XM-日常上网" unless rule_lines.include?('DOMAIN-SUFFIX,mzstatic.com,XM-日常上网')
-abort "#{CFG}: only Apple TV catalog/auth domains may use XM-Apple" unless rule_lines.select { |rule| rule.end_with?(',XM-Apple') }.sort == apple_tv_api_rules.sort
+us_apple_suffix_rules.each do |rule|
+  abort "#{CFG}: US Apple service must use XM-Apple: #{rule}" unless rule_lines.include?(rule)
+end
+abort "#{CFG}: only US Apple domains may use XM-Apple" unless rule_lines.select { |rule| rule.end_with?(',XM-Apple') }.sort == xm_apple_rules.sort
 
 tailscale_rules = [
   'DOMAIN-SUFFIX,tailscale.com,DIRECT',

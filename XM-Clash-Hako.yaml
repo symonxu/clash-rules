@@ -384,11 +384,15 @@ rules:
   - DOMAIN,hls.itunes.apple.com,XM-Apple
   - DOMAIN,np-edge.itunes.apple.com,XM-Apple
   - DOMAIN,uts-api.itunes.apple.com,XM-Apple
-  # App Store 下载与更新走 DIRECT（配合 fake-ip-filter + 国内 DNS 解析到苹果国内 CDN 提速）。
-  # cdn-apple.com 已并入 XM-系统更新（整站同出口，避免更新校验一半直连一半代理卡住）。
-  - DOMAIN-SUFFIX,apps.apple.com,DIRECT
-  - DOMAIN-SUFFIX,itunes.apple.com,DIRECT
-  - DOMAIN-SUFFIX,mzstatic.com,DIRECT
+  # 美区 Apple 服务统一走 XM-Apple（美国节点）：App Store / iTunes 下载、mzstatic 图标与媒体资源、iCloud 美区同步。
+  # 2026-12-13 按用户要求：国区域名直连，美区域名走美国节点；会消耗花云流量。
+  - DOMAIN-SUFFIX,apps.apple.com,XM-Apple
+  - DOMAIN-SUFFIX,itunes.apple.com,XM-Apple
+  - DOMAIN-SUFFIX,mzstatic.com,XM-Apple
+  - DOMAIN-SUFFIX,icloud.com,XM-Apple
+  - DOMAIN-SUFFIX,icloud-content.com,XM-Apple
+  - DOMAIN-SUFFIX,apple-cloudkit.com,XM-Apple
+  - DOMAIN-SUFFIX,apple-livephotoskit.com,XM-Apple
   # 系统更新（iOS/macOS OTA）走 XM-系统更新（默认 DIRECT，可手动切日本）。
   # 域名参考 Apple 企业网络文档 Software updates + 社区常用补充。
   - DOMAIN-SUFFIX,cdn-apple.com,XM-系统更新
@@ -420,10 +424,6 @@ rules:
   - DOMAIN-SUFFIX,push.apple.com,DIRECT
   - DOMAIN-SUFFIX,ess.apple.com,DIRECT
   - DOMAIN,gs-loc-cn.apple.com,DIRECT
-  - DOMAIN-SUFFIX,icloud.com,DIRECT
-  - DOMAIN-SUFFIX,icloud-content.com,DIRECT
-  - DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT
-  - DOMAIN-SUFFIX,apple-livephotoskit.com,DIRECT
   - DOMAIN-SUFFIX,ls.apple.com,DIRECT
   - DOMAIN-SUFFIX,gc.apple.com,DIRECT
   - DOMAIN,gsa.apple.com,DIRECT
@@ -432,7 +432,7 @@ rules:
   - DOMAIN,sps-media.apple.com,DIRECT
   - DOMAIN-SUFFIX,ocsp.apple.com,DIRECT
   - DOMAIN,ocsp2.apple.com,XM-系统更新
-  - DOMAIN-SUFFIX,apple.com,DIRECT
+  - DOMAIN-SUFFIX,apple.com,XM-Apple
   - DOMAIN-SUFFIX,qq.com,DIRECT
   - DOMAIN-SUFFIX,weixin.com,DIRECT
   - DOMAIN-SUFFIX,wechat.com,DIRECT
