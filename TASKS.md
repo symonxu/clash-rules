@@ -9,7 +9,7 @@
 
 ## 🤝 双端 AI 交接上下文 (Antigravity ⇄ Cursor)
 
-- **最近更新端**：`OpenBot` (2026-12-04)
+- **最近更新端**：`OpenBot` (2026-12-13)
 - **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
 - **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）不再写死入口，`hosts` 已删除、`[Host]` 为空，入口 IP 由订阅自带调度（`*.aws-agent.org -> *.apt-agent.org` 再解析）决定；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
 
@@ -22,6 +22,8 @@
 ---
 
 ## ✅ 最近已完成 (Recently Completed)
+
+- [x] **2026-12-13**：Mac 端 `XM-Clash-Hako.yaml` 与 iOS 端 `XM-Clash-iOS.yaml` 的 `XM-AI工具`、`XM-日常上网` 两个组各加入 `日本标准 IEPL 专线 2`、`日本标准 IEPL 专线 4`，日本节点由 2 个增至 4 个，组内节点总数 7 → 9（台湾高级 2/3、美国标准 6/7、韩国标准 2 及顺序不变）。`XM-Clash-HY.yaml` 与 `XM-Shadowrocket-HY.conf` 未改，花云 Clash 与小火箭仍是原 7 个节点。校验 `validate_rules.rb`、`validate_clash_hako.rb`、`validate_clash_ios.rb`、`validate_urls.rb` 全部通过。回滚：删除两个组里的 `日本标准 IEPL 专线 2`、`日本标准 IEPL 专线 4` 两行（`#157`）。
 
 - [x] **2026-12-04（实测限制）**：Clash.app iOS 内置 Tailscale 的 tailnet 链路已验证可用（Safari 的 TCP 与 STUN 的 UDP 都能到 Mac；`tailscale ping` 走自建 DERP `bj` 88–244ms），但 OpenBot 的 Mobile Connect「专用网络」连不上：OpenBot 只接受手机侧带私有地址（RFC 1918 / `100.64.0.0/10`）的 host candidate，Clash 的 TUN 是 `198.18.x`、手机没有 `100.x` 接口，候选被丢弃，界面一直「连接中」；Mac 侧 `tailscale` 计数不增长，说明 OpenBot 没往 tailnet 发包。这是 OpenBot 已知问题 `nightly-labs/openbot#10433`（同类 #16329 用 Shadowrocket 内置 Tailscale 也一样，维护者建议切回 Through OpenBot 或改用官方 Tailscale App）。结论：`XM-Clash-iOS.yaml` 对 Safari/SSH 等 tailnet 访问有效，但 OpenBot 私网模式要等上游修复；需要手机端 OpenBot 时先切回 Through OpenBot。README 已补限制说明。
 
