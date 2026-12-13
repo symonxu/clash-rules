@@ -4,7 +4,8 @@
 
 | 组合 | 节点来源 | 规则方案 | 配置链接 |
 | --- | --- | --- | --- |
-| 极速云 | 极速云订阅 | `XM-Clash-JSY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-JSY.yaml |
+| 极速云（Clash.app 专版） | 极速云订阅 | `XM-Clash-Hako-JSY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-Hako-JSY.yaml |
+| 极速云（Clash.app iOS 专版） | 极速云订阅 + 我的节点 | `XM-Clash-iOS-JSY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-iOS-JSY.yaml |
 | 花云 | 花云订阅 | `XM-Clash-HY` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-HY.yaml |
 | 花云（Clash.app 专版） | 花云订阅 | `XM-Clash-Hako` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-Hako.yaml |
 | 花云（Clash.app iOS 专版） | 花云订阅 + 我的节点 | `XM-Clash-iOS` | https://raw.githubusercontent.com/symonxu/clash-rules/main/XM-Clash-iOS.yaml |
