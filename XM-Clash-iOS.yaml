@@ -83,11 +83,14 @@ dns:
 proxy-groups:
   # Google、AI、OpenBot 合成一组，手动选择。2026-11-19 实测日本出口访问谷歌主站/YouTube/账号全部超时，
   # 美国节点正常，因此加入 2 条美国 + 1 条韩国节点可手动切换；台湾两条保留待入口修复后使用。
+  # 2026-12-13 日本标准节点由 2 条增加到 4 条（日本标准 IEPL 专线 1–4）。
   - name: XM-AI工具
     type: select
     proxies:
       - 🇯🇵 日本标准 IEPL 专线 1
+      - 🇯🇵 日本标准 IEPL 专线 2
       - 🇯🇵 日本标准 IEPL 专线 3
+      - 🇯🇵 日本标准 IEPL 专线 4
       - 🇨🇳 台湾高级 IEPL 专线 2
       - 🇨🇳 台湾高级 IEPL 专线 3
       - 🇺🇸 美国标准 IEPL 专线 6
@@ -111,12 +114,14 @@ proxy-groups:
     interval: 300
     tolerance: 10
     timeout: 5000
-  # 与 XM-AI工具 保持同样的 7 个节点，改为手动 select，方便两个组一起切换出口（2026-11-19）。
+  # 与 XM-AI工具 保持同样的 9 个节点，改为手动 select，方便两个组一起切换出口（2026-11-19；2026-12-13 日本节点增至 4 个）。
   - name: XM-日常上网
     type: select
     proxies:
       - 🇯🇵 日本标准 IEPL 专线 1
+      - 🇯🇵 日本标准 IEPL 专线 2
       - 🇯🇵 日本标准 IEPL 专线 3
+      - 🇯🇵 日本标准 IEPL 专线 4
       - 🇨🇳 台湾高级 IEPL 专线 2
       - 🇨🇳 台湾高级 IEPL 专线 3
       - 🇺🇸 美国标准 IEPL 专线 6
