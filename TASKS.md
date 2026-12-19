@@ -9,9 +9,9 @@
 
 ## 🤝 双端 AI 交接上下文 (Antigravity ⇄ Cursor)
 
-- **最近更新端**：`OpenBot` (2026-12-13)
+- **最近更新端**：`OpenBot` (2026-12-19)
 - **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
-- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）不再写死入口，`hosts` 已删除、`[Host]` 为空，入口 IP 由订阅自带调度（`*.aws-agent.org -> *.apt-agent.org` 再解析）决定；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。
+- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）不再写死入口，`hosts` 已删除、`[Host]` 为空，入口 IP 由订阅自带调度（`*.aws-agent.org -> *.apt-agent.org` 再解析）决定；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。App Store 下载域名（`apps.apple.com`、`itunes.apple.com`、`mzstatic.com`）走 `XM-AppStore`（默认 `DIRECT`，美区商店手动切美国节点）。
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## ✅ 最近已完成 (Recently Completed)
+
+- [x] **2026-12-19（App Store 拆出 XM-AppStore 可切换组）**：按主人批准的方案 2，`XM-Clash-HY.yaml`、`XM-Clash-Hako.yaml`、`XM-Clash-iOS.yaml`、`XM-Shadowrocket-HY.conf` 四份花云配置新增 select 组 `XM-AppStore`（`DIRECT` 排第一为默认 + 与 `XM-Apple` 完全相同的美国节点：美国高级 IEPL 专线 1–3、美国标准 IEPL 专线 1–4；Clash 写死成员列表，小火箭用 `select, DIRECT, policy-regex-filter` 同一美国正则）。`apps.apple.com`、`itunes.apple.com`、`mzstatic.com` 三条后缀规则目标由 `XM-Apple` 改为 `XM-AppStore`，相对顺序不变；Apple TV/iTunes 视频接口、iCloud 各项与 `apple.com` 主站仍走 `XM-Apple`，国区域名与推送/账号域名仍 `DIRECT`，`XM-系统更新` 仍只放 `DIRECT`。影响：国区 App Store 下载默认直连、不再绕美国节点，美区商店需在 App 的 Proxies（小火箭为 App Proxies）里把 `XM-AppStore` 手动切到美国节点（Clash 端 `store-selected` 会记住手动选择）；小火箭端 `bag`/`amp-api` 等精确商店接口按本次范围仍走 `XM-Apple`。四个 validator 同步分组名单/顺序、成员与默认项及规则归属集合后 `ruby scripts/validate_rules.rb` 全量通过。回滚：删除 `XM-AppStore` 组、把上述三条后缀规则目标改回 `XM-Apple`，并还原四个 validator 与本文档记录即可。
 
 - [x] **2026-12-13（美区 Apple 走美国节点）**：按用户要求，`XM-Clash-HY.yaml`、`XM-Clash-Hako.yaml`、`XM-Clash-iOS.yaml`、`XM-Shadowrocket-HY.conf` 四份花云配置把美区 Apple 服务统一放进 `XM-Apple`（美国节点）：`apps.apple.com`、`itunes.apple.com`、`mzstatic.com`、`icloud.com`、`icloud-content.com`、`apple-cloudkit.com`、`apple-livephotoskit.com`、`apple.com` 主站；小火箭同步把 Apple TV 视频流 CDN 由 DIRECT 改为 `XM-Apple`，商店启动/搜索接口由 `XM-日常上网` 改为 `XM-Apple`，规则总数仍 309。国区域名（`apple.com.cn`、`cn.apple.com`、`icloud.com.cn`、`gs-loc-cn.apple.com`）与推送账号域名（`push`/`ess`/`gsa`/`gsas`/`time`/`sps-media`/`ocsp`）、`aaplimg.com` 保持 DIRECT，系统更新仍 `XM-系统更新`（只放 DIRECT）。校验器同步改为校验新归属集合与顺序。`ruby scripts/validate_rules.rb` 全量通过。回滚：把上述美区域名改回原目标（App Store 三项与小火箭商店接口回 `DIRECT`/`XM-日常上网`，iCloud 四项与 `apple.com` 回 `DIRECT`，视频流 CDN 回 `DIRECT`），并还原三个 validator 断言。
 

@@ -32,10 +32,13 @@ def validate_clash_ios(root)
   groups = clash['proxy-groups']
   abort "#{file}: proxy-groups missing" unless groups.is_a?(Array)
   names = groups.map { |g| g['name'] }
-  expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新', 'TAILNET']
+  expected = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-AppStore', 'XM-系统更新', 'TAILNET']
   abort "#{file}: groups must be #{expected.inspect} (found #{names.inspect})" unless names == expected
   update = groups.find { |g| g['name'] == 'XM-系统更新' }
   abort "#{file}: XM-系统更新 must only contain DIRECT" unless update['proxies'] == ['DIRECT']
+  appstore = groups.find { |g| g['name'] == 'XM-AppStore' }
+  expected_appstore = ['DIRECT', '🇺🇸 美国高级 IEPL 专线 1', '🇺🇸 美国高级 IEPL 专线 2', '🇺🇸 美国高级 IEPL 专线 3', '🇺🇸 美国标准 IEPL 专线 1', '🇺🇸 美国标准 IEPL 专线 2', '🇺🇸 美国标准 IEPL 专线 3', '🇺🇸 美国标准 IEPL 专线 4']
+  abort "#{file}: XM-AppStore must be a select with DIRECT first and the same US nodes as XM-Apple" unless appstore['type'] == 'select' && appstore['proxies'] == expected_appstore
   tailnet = groups.find { |g| g['name'] == 'TAILNET' }
   abort "#{file}: TAILNET must be a select group with exactly TS-iPhone" unless tailnet['type'] == 'select' && tailnet['proxies'] == ['TS-iPhone']
   # 任何分组都不得包含香港节点
@@ -60,6 +63,15 @@ def validate_clash_ios(root)
   tail_rules.each do |r|
     abort "#{file}: #{r} must precede GEOSITE,CN,DIRECT" unless rules.index(r).to_i < cn
   end
+  appstore_rules = %w[apps.apple.com itunes.apple.com mzstatic.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-AppStore" }
+  appstore_rules.each do |r|
+    abort "#{file}: missing rule #{r}" unless rules.include?(r)
+    abort "#{file}: #{r} must precede GEOSITE,CN,DIRECT" unless rules.index(r).to_i < cn
+  end
+  %w[apps.apple.com itunes.apple.com mzstatic.com].each do |d|
+    abort "#{file}: DOMAIN-SUFFIX,#{d} must not use XM-Apple any more" if rules.include?("DOMAIN-SUFFIX,#{d},XM-Apple")
+  end
+  abort "#{file}: only App Store download domains may use XM-AppStore" unless rules.select { |r| r.end_with?(',XM-AppStore') }.sort == appstore_rules.sort
   abort "#{file}: last rule must be MATCH,XM-日常上网" unless rules.last == 'MATCH,XM-日常上网'
   abort "#{file}: duplicated rules" unless rules.uniq.size == rules.size
 
