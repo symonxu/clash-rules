@@ -7,7 +7,7 @@ root = File.expand_path('..', __dir__)
 # 花云另有 hosts：3 个 *.aws-agent.org 写成国内入口 IP。Clash 组合规则方案时丢掉订阅里的 hosts。
 # 不含节点或订阅；使用 include-all + filter + exclude-filter。
 FILES = ['XM-Clash-HY.yaml'].freeze
-GROUP_NAMES = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新'].freeze
+GROUP_NAMES = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-AppStore', 'XM-系统更新'].freeze
 QUIC_RULE = 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'.freeze
 OPENBOT_UDP_RULES = [
   'AND,((NETWORK,UDP),(DOMAIN-SUFFIX,openbot.run)),REJECT',
@@ -46,13 +46,16 @@ hy_tw = (1..5).map { |n| "🇨🇳 台湾高级 IEPL 专线 #{n}" }
 hy_tw_other = (1..5).flat_map { |n| ["🇨🇳 台湾标准 IEPL 专线 #{n}", "🇨🇳 台湾实验性 IEPL 专线 #{n}"] }
 # 花云：每组同地区高级 1–3 + 标准 1–4（台湾标准只有 1–3），全部 url-test，300 秒 / 10ms。
 hy_pick = ->(flag, place, std) { (1..3).map { |n| "#{flag} #{place}高级 IEPL 专线 #{n}" } + (1..std).map { |n| "#{flag} #{place}标准 IEPL 专线 #{n}" } }
+# XM-Apple 与 XM-AppStore 共用同一组美国节点（高级 1–3 + 标准 1–4，2026-12-19）；XM-AppStore 是 select，DIRECT 必须排第一为默认。
+hy_us = hy_pick.call('🇺🇸', '美国', 4)
+HY_APPSTORE_NODES = ['DIRECT'] + hy_us
 # 2026-11-19：日本出口访问谷歌主站/YouTube/账号全部超时，美国节点正常；AI工具与日常上网两组统一为同样的 7 个手动节点。
 HY_PINNED_NODES = ['🇯🇵 日本标准 IEPL 专线 1', '🇯🇵 日本标准 IEPL 专线 3', '🇨🇳 台湾高级 IEPL 专线 2', '🇨🇳 台湾高级 IEPL 专线 3', '🇺🇸 美国标准 IEPL 专线 6', '🇺🇸 美国标准 IEPL 专线 7', '🇰🇷 韩国标准 IEPL 专线 2'].freeze
 HY_EXPECTED = {
   # Web3：Hyperliquid HIP-4 限制新加坡/台湾、日本隐藏预测市场，只用韩国标准 1–2、越南标准 1、印尼标准 1（花云这三地没有高级线路）。
   'XM-Web3' => ['🇰🇷 韩国标准 IEPL 专线 1', '🇰🇷 韩国标准 IEPL 专线 2', '🇻🇳 越南标准 IEPL 专线 1', '🇮🇩 印尼标准 IEPL 专线 1'],
   'XM-Bybit' => hy_pick.call('🇨🇳', '台湾', 3),
-  'XM-Apple' => hy_pick.call('🇺🇸', '美国', 4),
+  'XM-Apple' => hy_us,
   'XM-系统更新' => (1..3).map { |n| "🇯🇵 日本高级 IEPL 专线 #{n}" }
 }.freeze
 # 负样本：标准 1–12（含 10+）、实验性、台湾标准 4–5、香港、马来西亚/菲律宾/越南等。
@@ -64,7 +67,7 @@ INFO = ['剩余流量：100.00 GB', '套餐到期：长期有效', '官网：exa
 
 PROFILES = {
   'XM-Clash-HY.yaml' => { interval: 300, tolerance: 10, fallback: [], expected: HY_EXPECTED, samples: HY_SAMPLES, info: INFO + ['Traffic: 1 GB | 100 GB', 'Expire: 2030-01-01', 'TRAFFIC 1 GB'],
-                          bybit_order: nil, pinned: { 'XM-AI工具' => HY_PINNED_NODES, 'XM-日常上网' => HY_PINNED_NODES } }
+                          bybit_order: nil, pinned: { 'XM-AI工具' => HY_PINNED_NODES, 'XM-日常上网' => HY_PINNED_NODES, 'XM-AppStore' => HY_APPSTORE_NODES } }
 }.freeze
 
 def check_file(root, file)
@@ -93,7 +96,7 @@ def check_file(root, file)
   tun = clash.fetch('tun')
   abort "#{file}: tun must set mtu 1360 and route-exclude-address [100.64.0.0/10]" unless tun == { 'mtu' => 1360, 'route-exclude-address' => ['100.64.0.0/10'] }
   groups = clash.fetch('proxy-groups')
-  abort "#{file}: groups must be exactly the six XM groups in order" unless groups.map { |g| g['name'] } == GROUP_NAMES
+  abort "#{file}: groups must be exactly the seven XM groups in order" unless groups.map { |g| g['name'] } == GROUP_NAMES
   allowed_keys = %w[name type include-all filter exclude-filter url interval tolerance timeout]
   manual = []
   pinned = prof[:pinned] || {}
@@ -214,15 +217,18 @@ def check_file(root, file)
   abort 'Clash: LAN ranges must be direct first' unless rules.first(11).all? { |r| r.match?(/\A(DOMAIN(-SUFFIX)?,(localhost|local|lan)|IP-CIDR6?,.*),DIRECT(,no-resolve)?\z/) }
   abort 'Clash: Bybit must use XM-Bybit' unless %w[bybit.com bybit.biz byabcde.com bycsi.com].all? { |d| rules.include?("DOMAIN-SUFFIX,#{d},XM-Bybit") } && rules.none? { |r| r.match?(/by(bit|abcde|csi)/) && !r.end_with?(',XM-Bybit') }
   abort 'Clash: AI Google domains must precede Google' unless rules.index('DOMAIN-SUFFIX,gemini.google.com,XM-AI工具') < rules.index('DOMAIN-SUFFIX,google.com,XM-AI工具')
-  # 美区 Apple 服务（Apple TV、App Store / iTunes 下载、mzstatic、iCloud 美区）统一走 XM-Apple；国区与账号推送域名直连。
+  # 美区 Apple 服务（Apple TV、iCloud 美区、apple.com 主站）仍走 XM-Apple；App Store / iTunes 下载与 mzstatic 走 XM-AppStore（默认 DIRECT，2026-12-19 拆分）；国区与账号推送域名直连。
   tv_api = ['DOMAIN-SUFFIX,tv.apple.com', 'DOMAIN-SUFFIX,pancake.apple.com', 'DOMAIN,uts-api.itunes.apple.com']
   tv_vod = %w[play-edge hls np-edge].map { |h| "DOMAIN,#{h}.itunes.apple.com" } + %w[vod-ap-aoc vod-ap2-aoc vod-ak-aoc vod-fa-aoc].map { |h| "DOMAIN-SUFFIX,#{h}.tv.apple.com" } + ['DOMAIN-KEYWORD,-aoc.tv.apple.com']
   tv_all = tv_api + tv_vod
-  us_apple = %w[apps.apple.com itunes.apple.com mzstatic.com icloud.com icloud-content.com apple-cloudkit.com apple-livephotoskit.com apple.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-Apple" }
+  app_store = %w[apps.apple.com itunes.apple.com mzstatic.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-AppStore" }
+  us_apple = %w[icloud.com icloud-content.com apple-cloudkit.com apple-livephotoskit.com apple.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-Apple" }
   xm_apple = (tv_all.map { |d| "#{d},XM-Apple" } + us_apple).freeze
   abort 'Clash: Apple TV catalog/auth and video CDN must use XM-Apple' unless tv_all.all? { |d| rules.include?("#{d},XM-Apple") }
   abort 'Clash: US Apple services must use XM-Apple' unless us_apple.all? { |r| rules.include?(r) }
-  abort 'Clash: Apple TV hosts must precede itunes.apple.com' unless tv_all.map { |d| "#{d},XM-Apple" }.all? { |r| rules.index(r) < rules.index('DOMAIN-SUFFIX,itunes.apple.com,XM-Apple').to_i }
+  abort 'Clash: App Store download domains must use XM-AppStore' unless app_store.all? { |r| rules.include?(r) }
+  abort 'Clash: only App Store download domains may use XM-AppStore' unless rules.select { |r| r.end_with?(',XM-AppStore') }.sort == app_store.sort
+  abort 'Clash: Apple TV hosts must precede itunes.apple.com' unless tv_all.map { |d| "#{d},XM-Apple" }.all? { |r| rules.index(r) < rules.index('DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore').to_i }
   notion = %w[notion.so notion.com notion.site notion.new notion.ai notion-static.com notion-status.com notionusercontent.com makenotion.com cron.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-AI工具" } + ['DOMAIN,prod-files-secure.s3.us-west-2.amazonaws.com,XM-AI工具']
   abort 'Clash: Notion must use XM-AI工具 before GEOIP,CN' unless notion.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
   abort 'Clash: Notion domains must only use XM-AI工具' unless rules.select { |r| r.match?(/notion|cron\.com/) }.all? { |r| r.end_with?(',XM-AI工具') }

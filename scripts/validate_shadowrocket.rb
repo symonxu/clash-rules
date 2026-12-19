@@ -42,7 +42,7 @@ abort "#{CFG}: [Host] must not pin Flower entry IPs any more" if host_section.ma
 abort "#{CFG}: skip-proxy/tun-excluded-routes must not carry a pinned Flower entry IP" if general.match?(/58\.247\.187\.\d+/)
 
 
-expected_groups = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-系统更新'].freeze
+expected_groups = ['XM-AI工具', 'XM-Web3', 'XM-Bybit', 'XM-日常上网', 'XM-Apple', 'XM-AppStore', 'XM-系统更新'].freeze
 groups = content.scan(/^([A-Za-z0-9\u4e00-\u9fa5-]+)\s*=\s*(select|url-test|fallback)/).map(&:first)
 abort "#{CFG}: groups must match expected 7 groups (found #{groups.inspect})" unless groups == expected_groups
 
@@ -60,6 +60,13 @@ abort 'XM-Bybit must be fallback' unless bybit_line&.include?('= fallback,')
 
 sys_line = lines.find { |l| l.start_with?('XM-系统更新 =') }
 abort 'XM-系统更新 must be select with DIRECT only (no auto nodes)' unless sys_line&.strip == 'XM-系统更新 = select, DIRECT'
+
+# 2026-12-19：App Store 下载域名拆到 XM-AppStore（select，DIRECT 第一为默认）；XM-Apple 与 XM-AppStore 共用同一美国节点正则。
+US_APPLE_REGEX = '^(?!.*(香港|HK|Hong ?Kong|🇭🇰|备用|只有备用|剩余|流量|套餐|到期|官网)).*美国(高级 IEPL 专线 [1-3]|标准 IEPL 专线 [1-4])$'.freeze
+apple_line = lines.find { |l| l.start_with?('XM-Apple =') }
+abort 'XM-Apple must be url-test with the shared US regex (高级 1-3 + 标准 1-4)' unless apple_line == "XM-Apple = url-test, url=https://www.gstatic.com/generate_204, interval=300, tolerance=10, timeout=5, policy-regex-filter=#{US_APPLE_REGEX}"
+appstore_line = lines.find { |l| l.start_with?('XM-AppStore =') }
+abort 'XM-AppStore must be select with DIRECT first and the same US regex as XM-Apple' unless appstore_line == "XM-AppStore = select, DIRECT, policy-regex-filter=#{US_APPLE_REGEX}"
 
 web3_line = lines.find { |l| l.start_with?('XM-Web3 =') }
 abort 'XM-Web3 regex must exclude HK/TW/SG/US' unless web3_line&.include?('香港') && web3_line&.include?('台湾') && web3_line&.include?('新加坡') && web3_line&.include?('美国')
@@ -91,10 +98,12 @@ app_store_apps_proxy_rules = [
   'DOMAIN,amp-api.apps.apple.com,XM-Apple',
   'DOMAIN,amp-api-search-edge.apps.apple.com,XM-Apple'
 ].freeze
+app_store_suffix_rules = [
+  'DOMAIN-SUFFIX,apps.apple.com,XM-AppStore',
+  'DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore',
+  'DOMAIN-SUFFIX,mzstatic.com,XM-AppStore'
+].freeze
 us_apple_suffix_rules = [
-  'DOMAIN-SUFFIX,apps.apple.com,XM-Apple',
-  'DOMAIN-SUFFIX,itunes.apple.com,XM-Apple',
-  'DOMAIN-SUFFIX,mzstatic.com,XM-Apple',
   'DOMAIN-SUFFIX,icloud.com,XM-Apple',
   'DOMAIN-SUFFIX,icloud-content.com,XM-Apple',
   'DOMAIN-SUFFIX,apple-cloudkit.com,XM-Apple',
@@ -104,17 +113,21 @@ us_apple_suffix_rules = [
 xm_apple_rules = (apple_tv_rules + app_store_itunes_proxy_rules + app_store_apps_proxy_rules + us_apple_suffix_rules).freeze
 apple_tv_rules.each do |rule|
   abort "#{CFG}: Apple TV route missing #{rule}" unless rule_lines.include?(rule)
-  abort "#{CFG}: Apple TV route must precede App Store iTunes rule" unless rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,XM-Apple').to_i
+  abort "#{CFG}: Apple TV route must precede App Store iTunes rule" unless rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore').to_i
 end
 app_store_itunes_proxy_rules.each do |rule|
-  abort "#{CFG}: #{rule} must precede itunes.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,XM-Apple').to_i
+  abort "#{CFG}: #{rule} must precede itunes.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore').to_i
 end
 app_store_apps_proxy_rules.each do |rule|
-  abort "#{CFG}: #{rule} must precede apps.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,apps.apple.com,XM-Apple').to_i
+  abort "#{CFG}: #{rule} must precede apps.apple.com" unless rule_lines.include?(rule) && rule_lines.index(rule) < rule_lines.index('DOMAIN-SUFFIX,apps.apple.com,XM-AppStore').to_i
 end
 us_apple_suffix_rules.each do |rule|
   abort "#{CFG}: US Apple service must use XM-Apple: #{rule}" unless rule_lines.include?(rule)
 end
+app_store_suffix_rules.each do |rule|
+  abort "#{CFG}: App Store download domain must use XM-AppStore: #{rule}" unless rule_lines.include?(rule)
+end
+abort "#{CFG}: only App Store download domains may use XM-AppStore" unless rule_lines.select { |rule| rule.end_with?(',XM-AppStore') }.sort == app_store_suffix_rules.sort
 abort "#{CFG}: only US Apple domains may use XM-Apple" unless rule_lines.select { |rule| rule.end_with?(',XM-Apple') }.sort == xm_apple_rules.sort
 
 tailscale_rules = [
