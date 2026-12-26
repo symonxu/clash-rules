@@ -1,9 +1,6 @@
 # 📋 TASKS.md — XM 个人分流规则 (clash-rules) 进度与双端交接看板
 
-> 💬 **零终端使用方式（直接对 Cursor 或 Antigravity 说话即可）**：
-> - 说 **“读取最新进展”**：AI 自动同步 GitHub 最新代码并读取本看板。
-> - 说 **“帮我把 XXX 域名加到 AI / Web3 分流里”**：AI 自动同时修改 `XM-Clash-JSY.yaml` 与 `XM-Clash-HY.yaml`（rules 保持一致） 并自动运行 Ruby 校验脚本。
-> - 说 **“保存并同步到 GitHub”**：AI 自动更新本看板并上传到 GitHub (`https://github.com/symonxu/clash-rules`)。
+> 当前操作以 [维护规则](AGENTS.md) 为准。下方为历史记录，不自动拉取、推送、建 PR 或合并。
 
 ---
 
