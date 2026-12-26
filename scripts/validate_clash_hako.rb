@@ -9,7 +9,7 @@ Encoding.default_internal = Encoding::UTF_8
 require 'yaml'
 root = File.expand_path('..', __dir__)
 
-FILE = 'XM-Clash-Hako.yaml'.freeze
+FILE = 'clash-HY-Mac.yaml'.freeze
 path = File.join(root, FILE)
 abort "#{FILE} missing" unless File.exist?(path)
 raw = File.read(path)

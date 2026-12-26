@@ -1,9 +1,6 @@
-# XM Clash 规则配置 · 花云版（App：Clash - 基于规则的网络代理工具，iPhone / iPad / Mac 通用；说明见 README.md）
-# 本文件有分组、规则、DNS 和花云节点入口的 hosts，没有节点、没有订阅地址，也不需要手动编辑：用 App 的「配置链接」导入，自动跟随仓库更新。
-# 节点来自在 App 里另外导入的花云订阅（节点来源）。XM-AI工具 手动选择下面 5 条日本 + 3 条台湾线路。其余组用 include-all + 节点名正则筛选，url-test 自动选延迟最低。
-# 本仓库主维护花云单订阅配置，并与小火箭两份配置保持分流同步（CI 校验）。
-# hosts 把花云订阅里的 3 个节点域名改写到国内入口。Clash 组合规则方案时不会带上订阅里的 hosts，所以写在这里。订阅换了这 3 个域名就要一起改。
-# 任何分组都不得包含香港节点：每组都用 exclude-filter 排除（CI 校验）。
+# XM Clash 规则配置 · 花云基准（导入说明见 README.md）。
+# 节点来自客户端的订阅；这里不写节点、订阅地址或固定入口 hosts。
+# 修改后运行 ruby scripts/generate_clash_variants.rb 更新 Hako / iOS。小火箭独立维护。
 mode: rule
 log-level: warning
 ipv6: false
@@ -383,7 +380,7 @@ rules:
   - DOMAIN-SUFFIX,whatsapp.net,XM-日常上网
   - DOMAIN-SUFFIX,wa.me,XM-日常上网
   - DOMAIN-SUFFIX,muse.ai,XM-日常上网
-  # Apple TV 目录、鉴权与视频流统一走 XM-Apple（美国节点），保证晚高峰播放流畅（会消耗花云流量）；小火箭另保持视频 CDN 直连。
+  # Apple TV 目录、鉴权与视频流走 XM-Apple（美国节点，会消耗花云流量）。
   - DOMAIN-SUFFIX,vod-ap-aoc.tv.apple.com,XM-Apple
   - DOMAIN-SUFFIX,vod-ap2-aoc.tv.apple.com,XM-Apple
   - DOMAIN-SUFFIX,vod-ak-aoc.tv.apple.com,XM-Apple
@@ -405,7 +402,7 @@ rules:
   - DOMAIN-SUFFIX,icloud-content.com,XM-Apple
   - DOMAIN-SUFFIX,apple-cloudkit.com,XM-Apple
   - DOMAIN-SUFFIX,apple-livephotoskit.com,XM-Apple
-  # 系统更新（iOS/macOS OTA）走 XM-系统更新（默认 DIRECT，可手动切日本）。
+  # 系统更新（iOS/macOS OTA）走 XM-系统更新（仅 DIRECT）。
   # 域名参考 Apple 企业网络文档 Software updates + 社区常用补充。
   - DOMAIN-SUFFIX,cdn-apple.com,XM-系统更新
   - DOMAIN,appldnld.apple.com,XM-系统更新

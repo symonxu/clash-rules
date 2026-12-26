@@ -6,7 +6,7 @@ root = File.expand_path('..', __dir__)
 # 2026-11-30：小火箭改为单一配置文件（回家 Wi-Fi 与外出蜂窝共用），不再有 home/away 两份。
 # 这次合并是为了让内置 Tailscale 模块在两种场景下都有 TAILSCALE 路由——当初 home 版为省电删掉了
 # 100.64.0.0/10 的 TAILSCALE 规则，导致模块在 Wi-Fi 下空转重试（日志里的 No route to host）。
-CFG = 'XM-Shadowrocket-HY.conf'.freeze
+CFG = 'shadowrocket-HY-IOS.conf'.freeze
 cfg_path = File.join(root, CFG)
 abort "#{CFG} missing" unless File.exist?(cfg_path)
 
