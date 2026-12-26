@@ -43,6 +43,7 @@ dns:
   - "+.akamaiedge.net"
   - "+.openbot.run"
   - "+.openbot.site"
+  - ntfy.sh
   - "+.apt-agent.org"
   - "+.ts.net"
   - "+.tailscale.com"
