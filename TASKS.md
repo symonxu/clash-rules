@@ -12,6 +12,8 @@
 
 ## ✅ 最近已完成 (Recently Completed)
 
+- [x] **ntfy.sh 跳过 fake-ip（本地）**：在 Clash 基准的 `dns.fake-ip-filter` 精确添加 `ntfy.sh`，并重生成 Mac/iOS 配置。分流规则及小火箭配置不变；本地校验通过，未在客户端实测或发布。
+
 - [x] **导入文件统一命名（本地）**：Mac 改为 `clash-HY-Mac.yaml`，iOS 改为 `clash-HY-IOS.yaml`，小火箭改为 `shadowrocket-HY-IOS.conf`。同步更新文档、生成器及校验器；文件内容和分流不变。新地址待发布，旧配置需要重新导入。
 
 - [x] **Clash 规则源精简（本地）**：以 `XM-Clash-HY.yaml` 为基准生成 Hako / iOS，保留四份原配置和导入地址。三份 Clash YAML 与改动前逐项等价（含规则和策略组顺序），小火箭未改。全量校验、生成文件漂移拦截和重新生成均通过；未做客户端实测，未发布。
