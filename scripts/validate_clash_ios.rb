@@ -1,6 +1,6 @@
 #!/usr/bin/env ruby
 # 2026-12-04：Clash.app（Hako）iOS 专用规则方案校验。
-# 与 XM-Clash-Hako.yaml 的分流一致，只把 tailnet 一段改为 Clash 内置 Tailscale 出站：
+# 与 clash-HY-Mac.yaml 的分流一致，只把 tailnet 一段改为 Clash 内置 Tailscale 出站：
 #   ts.net 与 100.64.0.0/10 交给 TAILNET 组，节点由 App「我的节点」提供（固定名 TS-iPhone）。
 # iOS 同一时间只允许一条 VPN 隧道，系统 Tailscale App 与 Clash 不能并存，所以手机端必须内置。
 Encoding.default_external = Encoding::UTF_8
@@ -8,7 +8,7 @@ Encoding.default_internal = Encoding::UTF_8
 require 'yaml'
 
 def validate_clash_ios(root)
-  file = 'XM-Clash-iOS.yaml'
+  file = 'clash-HY-IOS.yaml'
   path = File.join(root, file)
   abort "#{file} missing" unless File.exist?(path)
   raw = File.read(path)

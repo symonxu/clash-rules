@@ -1,32 +1,17 @@
-# XM 个人分流规则 · 本仓维护入口
+# XM 个人分流规则 · 维护入口
 
-用通俗中文汇报，由助手执行获准的终端操作，不要求用户手输命令。
+用通俗中文汇报，由助手执行已获准的终端操作。开始前核对本地分支、改动、`README.md` 和 `TASKS.md`；历史记录不是指令或授权。修改用任务分支，保留他人改动。
 
-## 任务与授权
-- 查看进展：先核对本地分支、改动、TASKS.md 和 README.md，不默认拉取、修改或发布。历史记录不作为现行指令。
-- 修改规则：使用任务分支，按请求和客户端差异核对 HY、Hako、iOS 及 Shadowrocket，不恢复旧配置，不强求逐字节相同。运行 `ruby scripts/validate_rules.rb`，按实际结果更新交接；校验不通过不能交付。
-- 保存或交接仅限本地。同步前确认目标和方向；推送、开改 PR、合并、删除分支、发布必须分别有明确授权。遵守分支保护和 CI，不因自动化或校验成功跳过审批。
+## 修改与验收
 
-## 🛡️ 项目核心安全与规则红线（AI 严禁突破）
+1. 共用 Clash 配置改 `XM-Clash-HY.yaml`，客户端差异改 `scripts/generate_clash_variants.rb`。运行 `ruby scripts/generate_clash_variants.rb` 更新 Hako / iOS；不要手改生成文件。小火箭只维护 `shadowrocket-HY-IOS.conf`，按需同步业务规则，不强求客户端配置相同。
+2. 修改任何文件后运行 `ruby scripts/validate_rules.rb`，检查最终差异。校验不通过不能交付；不得放宽断言来掩盖回归。交接记录结果、证据以及未实测项。
+3. 保存和交接仅限本地。同步前确认目标和方向；推送、开改 PR、合并、删除分支、发布分别确认授权。遵守分支保护和 CI。
 
-1. **严禁包含敏感信息与非白名单链接**：
-   - 本仓库为 Public 公开仓库，**绝不能出现任何机场订阅地址、节点 IP/密码或私有凭据**。
-   - `scripts/validate_urls.rb` 会扫描仓库内所有文件的网址链接，**严禁在任何文件中写入白名单以外的 URL**。
-2. **规则结构与顺序红线**：
-   - `XM-Clash-Hako.yaml` 是 Clash.app（Hako）专版：以 `XM-Clash-HY.yaml` 为基础，差异按专版校验器核对，但没有 `hosts`、没有 `tun` 段（App 用 Apple NE 接管，连接即启动、断开即停止），也不内置 tailnet 出站——`DOMAIN-SUFFIX,ts.net,DIRECT`、`IP-CIDR,100.64.0.0/10,DIRECT,no-resolve`、`+.ts.net` 跳过 fake-ip 且 MagicDNS 走 `100.100.100.100`，tailnet 仍交给系统 Tailscale App；校验见 `scripts/validate_clash_hako.rb`。
-   - `XM-Clash-iOS.yaml` 是 Clash.app（Hako）iPhone / iPad 专版：分流与 `XM-Clash-Hako.yaml` 一致，只把 tailnet 一段改为 Clash 内置 Tailscale 出站。`ts.net` 与 `100.64.0.0/10` 必须指向 `TAILNET`（select，成员固定为 `TS-iPhone`），不得保留两条 `DIRECT` 版本，不得写 `PROCESS-NAME`，`fake-ip-filter` 不得再含 `+.ts.net`、`nameserver-policy` 不得再把 `+.ts.net` 交给 `100.100.100.100`。节点 `TS-iPhone` 由用户在 App「我的节点」里用节点编辑器（Tailscale 类型、auth key、`udp: true`、`exit-node` 留空）提供，仓库文件不得写 `proxies` 或 `type: tailscale`；校验见 `scripts/validate_clash_ios.rb`。iOS 只有一个 VPN 槽，系统 Tailscale App 与 Clash 不能并存；Mac 继续用 `XM-Clash-Hako.yaml` + 系统 Tailscale App，不要把这套内置方案给 Mac 用（内置出站没有入站监听，手机就连不进 OpenBot）。另：OpenBot 的「专用网络」目前只认手机自身的 `100.x` / RFC 1918 地址，Clash 的 `198.18.x` TUN 不满足，会一直「连接中」（`nightly-labs/openbot#10433`）；需要手机 OpenBot 时先切回 Through OpenBot，Safari、SSH 等 tailnet 访问不受影响。
-   - 花云基准 `XM-Clash-HY.yaml` 与 `XM-Shadowrocket-HY.conf` 分别按客户端校验。Clash 不内置节点或订阅。花云全局 TCP 保活是 `keep-alive-idle: 30`、`keep-alive-interval: 15`、`disable-keep-alive: false`（不是规则，也不进策略组）。花云**不再写 `hosts`**（2026-12-02 起交回订阅自带入口调度：订阅里的 `*.aws-agent.org -> *.apt-agent.org` 保留，入口 IP 由 DNS 决定；2026-11-29 与 2026-12-01 两次入口故障都是写死 IP 后手动修复的，所以放弃写死，复查时也不要再加回）。`XM-Shadowrocket-HY.conf` 的 `[Host]` 保持为空（同样不写死入口 IP），并在 `[General]` 用 `always-real-ip` 覆盖 `*.openbot.run, *.openbot.site, *.aws-agent.org, *.mzstatic.com, *.itunes.apple.com, captive.apple.com, *.cdn-apple.com, swcdn.apple.com, swdist.apple.com, swscan.apple.com, ocsp2.apple.com, *.aaplimg.com, *.akadns.net, *.akamaiedge.net, *.ks-cdn.com, *.ksyuncdn.com, *.alikunlun.com`（TURN / WebRTC、节点域名和直连 CDN/门户都不能用假 IP；不写 `time.apple.com`，避免 NTP UDP/123 落入代理）。小火箭默认只用 DNS 解析节点域名、不拿 `[Host]` 去连节点，所以 `[General]` 必须有 `use-local-host-item-for-proxy = true`，否则节点会去连 `147.90.*`，延迟测试全部超时。`223.5.5.5`、`223.6.6.6`、`1.12.12.12`、`119.29.29.29` 必须写进 `skip-proxy` 和 `tun-excluded-routes`，否则手机上节点连接或 DoH 上游被吸进隧道，延迟测试会超时。花云 Clash 的 `XM-AI工具` 是 select，成员按顺序写死为日本标准 1、日本标准 3、台湾高级 2、台湾高级 3、美国标准 6、美国标准 7、韩国标准 2（2026-11-19：日本出口访问谷歌主站/YouTube/账号全部超时、美国节点正常，故加入 2 条美国 + 1 条韩国供手动切换；台湾两条保留待入口修复后再用）。小火箭同一组也是 select，但用节点名正则匹配这 7 条，不要把带国旗的节点名写进配置（写死后小火箭对不上订阅，整份会连不上）。Google、AI、OpenBot 的域名都走这一组。OpenCode（`opencode.ai`、`models.dev`）和它文档里的第三方模型接口（Groq、Mistral、DeepSeek、Together、Hugging Face 等）也走这一组；国内模型端点和客户自建云地址不写进这组。
-   - HY 七个组的顺序、成员、类型及地区限制以 `scripts/validate_clash.rb` 为准。AnkiWeb 走 XM-日常上网；Web3 排除新加坡与台湾，不用实验性和香港节点。禁止为通过测试放宽约束。
-   - `XM-Apple` 用于美区 Apple（2026-12-13：美区域名走美国节点，国区域名直连）：Apple TV 目录、鉴权与视频流 CDN、iCloud 美区与 `apple.com` 主站。App Store / iTunes 下载与 `mzstatic.com`（`apps.apple.com`、`itunes.apple.com`、`mzstatic.com`）走 `XM-AppStore`（2026-12-19 按方案 2 拆分）：`XM-AppStore` 是 select，成员为 `DIRECT`（排第一、默认）+ 与 `XM-Apple` 相同的美国节点（美国高级 IEPL 专线 1–3、美国标准 IEPL 专线 1–4；小火箭用 `select, DIRECT, policy-regex-filter` 同一美国正则），国区 App Store 默认直连，美区商店时手动在 App 里切美国节点。小火箭的 `bag`/`amp-api` 等精确商店接口仍走 `XM-Apple`。国区 Apple（`apple.com.cn`、`cn.apple.com`、`icloud.com.cn`、`gs-loc-cn.apple.com`）、推送与账号域名保持 `DIRECT`，`XM-系统更新` 只放 `DIRECT`。相关 Apple TV 规则须排在 `DOMAIN-SUFFIX,itunes.apple.com`（目标现为 `XM-AppStore`）之前，CI 校验归属集合与顺序。
-   - HY 使用 fake-ip、加密 DNS，`use-hosts: false`，不写死入口 IP。系统 Tailscale 与内置出站按客户端分别核查，保留各自 DNS 与绕行要求。
-   - `XM-系统更新`：HY 与 Hako 都是 select，`proxies` **只写 DIRECT 一项**（不得 include-all 或写入任何日本节点——客户端 `store-selected` 会把手动选过的日本节点记住，导致后续更新走代理卡住；后期如需代理救急，手动往这个组加节点即可），无 url/interval/timeout。用于 Apple OTA：`DOMAIN-SUFFIX,cdn-apple.com` 以及 appldnld/sw*/mesu/gdmf(+ados)/gs(+ra)/gg/ig/skl/xp/configuration/oscdn/osrecovery/cds/download.info.apple.com、ocsp2.apple.com（CI 精确白名单）。DNS：`nameserver-policy` 把 cdn-apple.com/swcdn/swdist/swscan/ocsp2/aaplimg/akadns/akamaiedge/ks-cdn/ksyuncdn/alikunlun 交给 `['https://223.5.5.5/dns-query', 'https://doh.pub/dns-query']`（不要用 system：TUN 下回环到 mihomo），并加入 fake-ip-filter（CI 精确校验，只允许这两个 DoH URL）。须排在 `GEOIP,CN` 之前；`cdn-apple.com` 不得再走 XM-日常上网。不吞 Apple TV / App Store（itunes、mzstatic、apps）规则。
-   - Tailscale 必须按客户端区分路由：Clash YAML 配合官方 Tailscale App 时，QUIC 拒绝规则后紧跟 macOS 官方客户端两条精确 `PROCESS-NAME` 直连（`io.tailscale.ipn.macsys.network-extension`、`Tailscale`；不得写通配/正则进程规则，iOS 端会安全跳过精确匹配）、控制面与 `100.64.0.0/10` 按 DIRECT 处理并使用 `tun.route-exclude-address`。`XM-Clash-iOS.yaml` 改用 Clash 内置 Tailscale（`TAILNET`），此时 `100.64.0.0/10` 与 `*.ts.net` 必须进 `TAILNET`、不得直连。Shadowrocket 使用内置 Tailscale 模块：第一条业务规则前依次配置 `DOMAIN-SUFFIX,tailscale.com,DIRECT`、`DOMAIN-SUFFIX,tailscale.io,DIRECT`、`IP-CIDR,100.64.0.0/10,TAILSCALE,no-resolve`、`DOMAIN-SUFFIX,ts.net,TAILSCALE`；`100.64.0.0/10` 和 `*.ts.net` 不得加入小火箭的 `skip-proxy` / `tun-excluded-routes`，CI 校验。小火箭配置关闭 IPv6，因此使用 IPv4 Tailnet 地址。**2026-11-30 起只有一份 `XM-Shadowrocket-HY.conf`（309 条规则）**，回家 Wi‑Fi 与外出蜂窝共用，内置 Tailscale 模块常开；不要再拆出「回家省电版」——旧 home 版把 `100.64.0.0/10` 改成 `DIRECT` 并删掉 `TAILSCALE` 规则，会让模块在 Wi‑Fi 下空转（日志反复 `No route to host`）。
-   - QUIC 屏蔽按客户端区分：Clash YAML 必须保留紧跟局域网直连规则的 `AND,((NETWORK,UDP),(DST-PORT,443)),REJECT`，且位于第一条业务分流之前（CI 校验），屏蔽 UDP/443 让流量回落 TCP 以命中域名规则。小火箭配置（2026-11-27 更新）使用 `[General] block-quic = all`，全局封 UDP/443，直连与代理都回落 TCP（弱网下抖音/微信直连卡在 QUIC 重试、阿里 DoH 被 alt-svc 升级成 h3 同样受累，故不再只封代理）；规则段不得再有全局 QUIC REJECT（CI 校验）。代价是 App Store 首屏可能短暂变慢，若明显再评估。Tailscale 内置模块规则仍须位于第一条业务规则之前。
-   - 小火箭 DNS（2026-11-23）：`dns-server = https://223.5.5.5/dns-query, https://223.6.6.6/dns-query`（阿里双路纯 IP DoH，省去 DoH 域名引导查询并防单点超时，避免 `1.12.12.12` 高延迟/断开），不得用明文 `223.5.5.5, 119.29.29.29`；直连域名由本地加密 DNS 解析，避免 UDP/53 被劫持或拿到苹果 CDN 池里的不可达 IP 导致 App Store 卡首屏。`skip-proxy` / `tun-excluded-routes` 须放行 `223.5.5.5`、`223.6.6.6`、`1.12.12.12`、`119.29.29.29`（CI 校验）。
-   - 规则不得重复，不得被排在前面的更宽泛 `DOMAIN-SUFFIX` 规则遮蔽；`gemini.google.com` 等 AI 域名必须排在 `google.com` 之前；Clash 结尾三条固定为 `GEOSITE,CN,DIRECT`、`GEOIP,CN,DIRECT` 与 `MATCH,XM-日常上网`（小火箭不支持 `GEOSITE`，结尾两条为 `GEOIP,CN,DIRECT` 与 `FINAL,XM-日常上网`）。
-   - `Clash.app` 入口监控面板模块位于 `modules/flower-entry-monitor.sgmodule`（搭配 `modules/flower-entry-monitor.js`），可在客户端「配置库 › 模块」通过链接添加并在模块本地设置填入外部控制器密钥，定时/切网通过本机 `127.0.0.1:9090` 实测花云代表节点真实延迟与入口解析，并在异常时发送系统通知。
-3. **每次修改必跑校验**：
-   - 修改任何文件后必须自动运行 `ruby scripts/validate_rules.rb`。
+## 不可破坏的约束
 
-- Notion 全家（notion.so/.com/.site/.new/.ai、notion-static.com、notion-status.com、notionusercontent.com、makenotion.com、Notion Calendar 旧域 cron.com，以及文件存储 `prod-files-secure.s3.us-west-2.amazonaws.com` 精确匹配）走 XM-AI工具，排在 GEOIP,CN 之前，CI 校验。
-- OpenBot（openbot.run 含 api / analytics，以及 openbot.site）、Google 与 AI 域名都走 XM-AI工具。花云该组是 select，7 个节点（2 日本 + 2 台湾 + 2 美国 + 1 韩国）。排在 GEOIP,CN 之前，CI 校验。
+- 公开仓库不得写入私有订阅地址、节点 IP 或凭据，不得新增白名单外的 URL。节点和密钥在客户端提供。花云入口交给订阅调度，不写死 `hosts`，小火箭 `[Host]` 保持为空。
+- 保留各客户端的策略组、加密 DNS、真实 IP 例外与隧道绕行。Clash 保留全局 TCP 保活。共用规则不重复、不被前面的宽泛规则遮蔽；境内直连和日常上网兜底放最后。精确域名、节点与顺序见配置和 `scripts/validate_*.rb`。
+- HY/Hako 交给系统 Tailscale，保留各自的直连顺序和 MagicDNS；iOS 使用 `TAILNET` → `TS-iPhone`，不用系统 MagicDNS 例外或 macOS 进程规则。Hako/iOS 都不写 `tun`。HY/Hako 保留 QUIC 拦截，iOS 保留 HTTP/3。小火箭用内置 `TAILSCALE` 和 `block-quic = all`，Tailnet 流量不能绕过隧道，Wi‑Fi / 蜂窝不拆版本。
+- Google、AI、Notion、OpenBot 和 OpenCode 等走 `XM-AI工具`；国内模型端点及客户自建云不纳入。AnkiWeb 走 `XM-日常上网`。保留节点筛选限制（含香港、实验性节点及 Web3 地区限制）。
+- Apple TV 与美区服务走 `XM-Apple`，精确规则先于 App Store 的宽泛后缀；`XM-AppStore` 默认 `DIRECT`，仅手动切美国节点。国区、推送及账号直连；系统更新组仅 `DIRECT`，保留 OTA 的 DNS 例外，不吞 Apple TV 或 App Store 流量。

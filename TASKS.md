@@ -1,14 +1,6 @@
-# 📋 TASKS.md — XM 个人分流规则 (clash-rules) 进度与双端交接看板
+# XM 个人分流规则 · 待办与历史
 
-> 当前操作以 [维护规则](AGENTS.md) 为准。下方为历史记录，不自动拉取、推送、建 PR 或合并。
-
----
-
-## 🤝 双端 AI 交接上下文 (Antigravity ⇄ Cursor)
-
-- **最近更新端**：`OpenBot` (2026-12-19)
-- **GitHub 仓库**：`https://github.com/symonxu/clash-rules` (Public, 分支 `main`)
-- **当前运行状态**：花云配置（`XM-Clash-HY.yaml`、`XM-Shadowrocket-HY.conf`）不再写死入口，`hosts` 已删除、`[Host]` 为空，入口 IP 由订阅自带调度（`*.aws-agent.org -> *.apt-agent.org` 再解析）决定；小火箭只保留一份 `XM-Shadowrocket-HY.conf`（309 条规则，含内置 Tailscale 的 `TAILSCALE` 路由，回家 Wi‑Fi 与外出蜂窝通用），使用 `block-quic = all` 与阿里双路纯 IP DoH。花云全局 TCP 保活是闲置 30 秒、间隔 15 秒。Google、AI、OpenBot、OpenCode 和文档里的第三方模型接口走 `XM-AI工具`。App Store 下载域名（`apps.apple.com`、`itunes.apple.com`、`mzstatic.com`）走 `XM-AppStore`（默认 `DIRECT`，美区商店手动切美国节点）。
+> 维护流程见 [AGENTS.md](AGENTS.md)，使用方式见 [README.md](README.md)。已完成项是历史记录，不代表当前配置或授权。
 
 ---
 
@@ -19,6 +11,10 @@
 ---
 
 ## ✅ 最近已完成 (Recently Completed)
+
+- [x] **导入文件统一命名（本地）**：Mac 改为 `clash-HY-Mac.yaml`，iOS 改为 `clash-HY-IOS.yaml`，小火箭改为 `shadowrocket-HY-IOS.conf`。同步更新文档、生成器及校验器；文件内容和分流不变。新地址待发布，旧配置需要重新导入。
+
+- [x] **Clash 规则源精简（本地）**：以 `XM-Clash-HY.yaml` 为基准生成 Hako / iOS，保留四份原配置和导入地址。三份 Clash YAML 与改动前逐项等价（含规则和策略组顺序），小火箭未改。全量校验、生成文件漂移拦截和重新生成均通过；未做客户端实测，未发布。
 
 - [x] **2026-12-19（App Store 拆出 XM-AppStore 可切换组）**：按主人批准的方案 2，`XM-Clash-HY.yaml`、`XM-Clash-Hako.yaml`、`XM-Clash-iOS.yaml`、`XM-Shadowrocket-HY.conf` 四份花云配置新增 select 组 `XM-AppStore`（`DIRECT` 排第一为默认 + 与 `XM-Apple` 完全相同的美国节点：美国高级 IEPL 专线 1–3、美国标准 IEPL 专线 1–4；Clash 写死成员列表，小火箭用 `select, DIRECT, policy-regex-filter` 同一美国正则）。`apps.apple.com`、`itunes.apple.com`、`mzstatic.com` 三条后缀规则目标由 `XM-Apple` 改为 `XM-AppStore`，相对顺序不变；Apple TV/iTunes 视频接口、iCloud 各项与 `apple.com` 主站仍走 `XM-Apple`，国区域名与推送/账号域名仍 `DIRECT`，`XM-系统更新` 仍只放 `DIRECT`。影响：国区 App Store 下载默认直连、不再绕美国节点，美区商店需在 App 的 Proxies（小火箭为 App Proxies）里把 `XM-AppStore` 手动切到美国节点（Clash 端 `store-selected` 会记住手动选择）；小火箭端 `bag`/`amp-api` 等精确商店接口按本次范围仍走 `XM-Apple`。四个 validator 同步分组名单/顺序、成员与默认项及规则归属集合后 `ruby scripts/validate_rules.rb` 全量通过。回滚：删除 `XM-AppStore` 组、把上述三条后缀规则目标改回 `XM-Apple`，并还原四个 validator 与本文档记录即可。
 
