@@ -371,10 +371,10 @@ rules:
 - DOMAIN-SUFFIX,apps.apple.com,XM-AppStore
 - DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore
 - DOMAIN-SUFFIX,mzstatic.com,XM-AppStore
-- DOMAIN-SUFFIX,icloud.com,XM-Apple
-- DOMAIN-SUFFIX,icloud-content.com,XM-Apple
-- DOMAIN-SUFFIX,apple-cloudkit.com,XM-Apple
-- DOMAIN-SUFFIX,apple-livephotoskit.com,XM-Apple
+- DOMAIN-SUFFIX,icloud.com,DIRECT
+- DOMAIN-SUFFIX,icloud-content.com,DIRECT
+- DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT
+- DOMAIN-SUFFIX,apple-livephotoskit.com,DIRECT
 - DOMAIN-SUFFIX,cdn-apple.com,XM-系统更新
 - DOMAIN,appldnld.apple.com,XM-系统更新
 - DOMAIN,swcdn.apple.com,XM-系统更新

@@ -12,6 +12,8 @@
 
 ## ✅ 最近已完成 (Recently Completed)
 
+- [x] **iCloud 同步直连（Clash）**：Mac/iOS 的 `icloud.com`、`icloud-content.com`、`apple-cloudkit.com`、`apple-livephotoskit.com` 从 `XM-Apple` 改走 `DIRECT`，其它规则及小火箭保持不变。本地校验通过，未实测照片或文件同步。
+
 - [x] **ntfy.sh 跳过 fake-ip（本地）**：在 Clash 基准的 `dns.fake-ip-filter` 精确添加 `ntfy.sh`，并重生成 Mac/iOS 配置。分流规则及小火箭配置不变；本地校验通过，未在客户端实测或发布。
 
 - [x] **导入文件统一命名（本地）**：Mac 改为 `clash-HY-Mac.yaml`，iOS 改为 `clash-HY-IOS.yaml`，小火箭改为 `shadowrocket-HY-IOS.conf`。同步更新文档、生成器及校验器；文件内容和分流不变。新地址待发布，旧配置需要重新导入。

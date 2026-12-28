@@ -398,11 +398,11 @@ rules:
   - DOMAIN-SUFFIX,apps.apple.com,XM-AppStore
   - DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore
   - DOMAIN-SUFFIX,mzstatic.com,XM-AppStore
-  # iCloud 美区同步仍统一走 XM-Apple（美国节点，会消耗花云流量）。
-  - DOMAIN-SUFFIX,icloud.com,XM-Apple
-  - DOMAIN-SUFFIX,icloud-content.com,XM-Apple
-  - DOMAIN-SUFFIX,apple-cloudkit.com,XM-Apple
-  - DOMAIN-SUFFIX,apple-livephotoskit.com,XM-Apple
+  # iCloud 照片与文件同步相关域名直连，不再绕 XM-Apple 美国节点。
+  - DOMAIN-SUFFIX,icloud.com,DIRECT
+  - DOMAIN-SUFFIX,icloud-content.com,DIRECT
+  - DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT
+  - DOMAIN-SUFFIX,apple-livephotoskit.com,DIRECT
   # 系统更新（iOS/macOS OTA）走 XM-系统更新（仅 DIRECT）。
   # 域名参考 Apple 企业网络文档 Software updates + 社区常用补充。
   - DOMAIN-SUFFIX,cdn-apple.com,XM-系统更新

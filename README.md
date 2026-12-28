@@ -34,7 +34,8 @@
 
 - **Google、AI、Notion、OpenBot**：在 `XM-AI工具` 手动选线路；Google 连不上时可切美国节点。`XM-日常上网` 使用相同的节点候选，AnkiWeb 也走这组。
 - **国区 / 美区 App Store**：`XM-AppStore` 默认直连；需要美区时手动选美国节点。客户端可能记住选择，切回国区时记得改回 `DIRECT`。
-- **Apple TV / iCloud 美区**：走 `XM-Apple`（美国节点），与 App Store 下载分开。国区 Apple、推送和系统更新保持直连。
+- **Apple TV**：走 `XM-Apple`（美国节点），与 App Store 下载分开。国区 Apple、推送和系统更新保持直连。
+- **iCloud 照片和文件**：Clash Mac 和 iOS 的 iCloud 同步相关域名直连，不再走 `XM-Apple`。小火箭配置不变。
 
 ## 可选：Clash.app 花云入口监控
 
