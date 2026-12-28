@@ -378,6 +378,8 @@ rules:
 - DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore
 - DOMAIN-SUFFIX,mzstatic.com,XM-AppStore
 - DOMAIN-SUFFIX,icloud.com,DIRECT
+- DOMAIN-SUFFIX,icloud.apple.com,DIRECT
+- DOMAIN-SUFFIX,apzones.com,DIRECT
 - DOMAIN-SUFFIX,icloud-content.com,DIRECT
 - DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT
 - DOMAIN-SUFFIX,apple-livephotoskit.com,DIRECT

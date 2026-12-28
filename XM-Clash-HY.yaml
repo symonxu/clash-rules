@@ -400,6 +400,8 @@ rules:
   - DOMAIN-SUFFIX,mzstatic.com,XM-AppStore
   # iCloud 照片与文件同步相关域名直连，不再绕 XM-Apple 美国节点。
   - DOMAIN-SUFFIX,icloud.com,DIRECT
+  - DOMAIN-SUFFIX,icloud.apple.com,DIRECT
+  - DOMAIN-SUFFIX,apzones.com,DIRECT
   - DOMAIN-SUFFIX,icloud-content.com,DIRECT
   - DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT
   - DOMAIN-SUFFIX,apple-livephotoskit.com,DIRECT
