@@ -217,15 +217,17 @@ def check_file(root, file)
   abort 'Clash: LAN ranges must be direct first' unless rules.first(11).all? { |r| r.match?(/\A(DOMAIN(-SUFFIX)?,(localhost|local|lan)|IP-CIDR6?,.*),DIRECT(,no-resolve)?\z/) }
   abort 'Clash: Bybit must use XM-Bybit' unless %w[bybit.com bybit.biz byabcde.com bycsi.com].all? { |d| rules.include?("DOMAIN-SUFFIX,#{d},XM-Bybit") } && rules.none? { |r| r.match?(/by(bit|abcde|csi)/) && !r.end_with?(',XM-Bybit') }
   abort 'Clash: AI Google domains must precede Google' unless rules.index('DOMAIN-SUFFIX,gemini.google.com,XM-AI工具') < rules.index('DOMAIN-SUFFIX,google.com,XM-AI工具')
-  # 美区 Apple 服务（Apple TV、iCloud 美区、apple.com 主站）仍走 XM-Apple；App Store / iTunes 下载与 mzstatic 走 XM-AppStore（默认 DIRECT，2026-12-19 拆分）；国区与账号推送域名直连。
+  # Apple TV / apple.com 主站仍走 XM-Apple，App Store 下载走 XM-AppStore，iCloud 同步直连。
   tv_api = ['DOMAIN-SUFFIX,tv.apple.com', 'DOMAIN-SUFFIX,pancake.apple.com', 'DOMAIN,uts-api.itunes.apple.com']
   tv_vod = %w[play-edge hls np-edge].map { |h| "DOMAIN,#{h}.itunes.apple.com" } + %w[vod-ap-aoc vod-ap2-aoc vod-ak-aoc vod-fa-aoc].map { |h| "DOMAIN-SUFFIX,#{h}.tv.apple.com" } + ['DOMAIN-KEYWORD,-aoc.tv.apple.com']
   tv_all = tv_api + tv_vod
   app_store = %w[apps.apple.com itunes.apple.com mzstatic.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-AppStore" }
-  us_apple = %w[icloud.com icloud-content.com apple-cloudkit.com apple-livephotoskit.com apple.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-Apple" }
-  xm_apple = (tv_all.map { |d| "#{d},XM-Apple" } + us_apple).freeze
+  apple_main = 'DOMAIN-SUFFIX,apple.com,XM-Apple'
+  xm_apple = (tv_all.map { |d| "#{d},XM-Apple" } + [apple_main]).freeze
+  icloud_sync = %w[icloud.com icloud-content.com apple-cloudkit.com apple-livephotoskit.com].map { |d| "DOMAIN-SUFFIX,#{d},DIRECT" }
   abort 'Clash: Apple TV catalog/auth and video CDN must use XM-Apple' unless tv_all.all? { |d| rules.include?("#{d},XM-Apple") }
-  abort 'Clash: US Apple services must use XM-Apple' unless us_apple.all? { |r| rules.include?(r) }
+  abort 'Clash: apple.com must use XM-Apple' unless rules.include?(apple_main)
+  abort 'Clash: iCloud sync must use DIRECT before GEOIP,CN' unless icloud_sync.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
   abort 'Clash: App Store download domains must use XM-AppStore' unless app_store.all? { |r| rules.include?(r) }
   abort 'Clash: only App Store download domains may use XM-AppStore' unless rules.select { |r| r.end_with?(',XM-AppStore') }.sort == app_store.sort
   abort 'Clash: Apple TV hosts must precede itunes.apple.com' unless tv_all.map { |d| "#{d},XM-Apple" }.all? { |r| rules.index(r) < rules.index('DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore').to_i }
@@ -244,7 +246,7 @@ def check_file(root, file)
   abort 'Clash: AnkiWeb must use XM-日常上网 before GEOIP,CN' unless anki.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
   vod = %w[vod-ap-aoc vod-ap2-aoc vod-ak-aoc vod-fa-aoc].map { |h| "DOMAIN-SUFFIX,#{h}.tv.apple.com,XM-Apple" } + ['DOMAIN-KEYWORD,-aoc.tv.apple.com,XM-Apple']
   abort 'Clash: Apple TV VOD CDN must use XM-Apple before tv.apple.com' unless vod.all? { |r| rules.include?(r) && rules.index(r) < rules.index('DOMAIN-SUFFIX,tv.apple.com,XM-Apple') }
-  abort 'Clash: only US Apple domains may use XM-Apple' unless rules.select { |r| r.end_with?(',XM-Apple') }.sort == xm_apple.sort
+  abort 'Clash: only Apple TV and apple.com rules may use XM-Apple' unless rules.select { |r| r.end_with?(',XM-Apple') }.sort == xm_apple.sort
   # OTA：cdn-apple.com 整站 + Apple 官方 Software updates 域名走 XM-系统更新（同出口，避免混合校验卡住）。
   direct = %w[DOMAIN-SUFFIX,apple.com.cn DOMAIN-SUFFIX,cn.apple.com DOMAIN-SUFFIX,icloud.com.cn DOMAIN,gs-loc-cn.apple.com DOMAIN-SUFFIX,push.apple.com DOMAIN-SUFFIX,aaplimg.com]
   abort 'Clash: CN Apple and push domains must stay DIRECT' unless direct.all? { |d| rules.include?("#{d},DIRECT") }
