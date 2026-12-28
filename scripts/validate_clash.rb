@@ -224,10 +224,11 @@ def check_file(root, file)
   app_store = %w[apps.apple.com itunes.apple.com mzstatic.com].map { |d| "DOMAIN-SUFFIX,#{d},XM-AppStore" }
   apple_main = 'DOMAIN-SUFFIX,apple.com,XM-Apple'
   xm_apple = (tv_all.map { |d| "#{d},XM-Apple" } + [apple_main]).freeze
-  icloud_sync = %w[icloud.com icloud-content.com apple-cloudkit.com apple-livephotoskit.com].map { |d| "DOMAIN-SUFFIX,#{d},DIRECT" }
+  icloud_sync = %w[icloud.com icloud.apple.com apzones.com icloud-content.com apple-cloudkit.com apple-livephotoskit.com].map { |d| "DOMAIN-SUFFIX,#{d},DIRECT" }
   abort 'Clash: Apple TV catalog/auth and video CDN must use XM-Apple' unless tv_all.all? { |d| rules.include?("#{d},XM-Apple") }
   abort 'Clash: apple.com must use XM-Apple' unless rules.include?(apple_main)
   abort 'Clash: iCloud sync must use DIRECT before GEOIP,CN' unless icloud_sync.all? { |r| rules.include?(r) && rules.index(r) < geoip_at }
+  abort 'Clash: icloud.apple.com must precede the apple.com proxy rule' unless rules.index('DOMAIN-SUFFIX,icloud.apple.com,DIRECT') < rules.index(apple_main)
   abort 'Clash: App Store download domains must use XM-AppStore' unless app_store.all? { |r| rules.include?(r) }
   abort 'Clash: only App Store download domains may use XM-AppStore' unless rules.select { |r| r.end_with?(',XM-AppStore') }.sort == app_store.sort
   abort 'Clash: Apple TV hosts must precede itunes.apple.com' unless tv_all.map { |d| "#{d},XM-Apple" }.all? { |r| rules.index(r) < rules.index('DOMAIN-SUFFIX,itunes.apple.com,XM-AppStore').to_i }
